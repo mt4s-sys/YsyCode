@@ -32,3 +32,6 @@ app/src/main/runtime-v1-backup/
 # Termux packages bundled as assets (~50 MB of .deb). They ship inside the
 # published APK; the script that fetches them is in the README.
 app/src/main/assets/toolbox/
+
+# Committed debug signing key for stable CI upgrades
+!ysy-debug.keystore

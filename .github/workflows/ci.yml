@@ -17,6 +17,18 @@ jobs:
           java-version: '17'
           cache: gradle
       - uses: android-actions/setup-android@v4
+      - name: Fetch bundled runtime and toolbox from official release
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/official.apk \
+            https://github.com/Dajeovv/opencode-android/releases/download/v5.0.4/OpenCodeAndroid-v5.0.4.apk
+          echo "af8c80bcebe1f6f762e7b3c1af73d52fc2f029ad97ed32055f0e6a4edb27c0d8  /tmp/official.apk" | sha256sum -c -
+          mkdir -p app/src/main/assets/toolbox app/src/main/jniLibs/arm64-v8a
+          unzip -q -j /tmp/official.apk 'assets/toolbox/*' -d app/src/main/assets/toolbox
+          unzip -q -j /tmp/official.apk 'lib/arm64-v8a/libopencode2_bin.so' -d app/src/main/jniLibs/arm64-v8a
+          rm -f /tmp/official.apk
+          echo "toolbox debs: $(ls app/src/main/assets/toolbox/*.deb | wc -l)"
+          ls -la app/src/main/jniLibs/arm64-v8a/libopencode2_bin.so
       - name: Ensure gradlew is executable
         run: chmod +x gradlew
       - name: Build debug APK

@@ -34,6 +34,17 @@ android {
     if (keystoreFile.exists()) keystoreProps.load(new FileInputStream(keystoreFile))
 
     signingConfigs {
+        // Stable debug key committed in the repo so CI builds upgrade over
+        // previous installs instead of colliding on a fresh runner key.
+        debug {
+            def ysyDebug = rootProject.file("ysy-debug.keystore")
+            if (ysyDebug.exists()) {
+                storeFile ysyDebug
+                storePassword 'android'
+                keyAlias 'ysydebug'
+                keyPassword 'android'
+            }
+        }
         release {
             if (keystoreFile.exists()) {
                 storeFile rootProject.file(keystoreProps['storeFile'])
