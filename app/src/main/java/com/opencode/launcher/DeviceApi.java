@@ -1179,10 +1179,10 @@ public final class DeviceApi {
         NotificationManager nm = (NotificationManager)
                 ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "OpenCode",
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "YsyCode",
                 NotificationManager.IMPORTANCE_DEFAULT);
         ch.setDescription(ServerWatch.t(ctx,
-                "Abrir apps y enlaces desde el agente",
+                "Abrir apps e links pelo agente",
                 "Open apps and links from the agent"));
         nm.createNotificationChannel(ch);
     }
@@ -1565,9 +1565,9 @@ public final class DeviceApi {
                     new NotificationCompat.Builder(ctx, CHANNEL)
                             .setSmallIcon(R.drawable.ic_stat_opencode)
                             .setContentTitle(ServerWatch.t(ctx,
-                                    "Instalar aplicacion", "Install app"))
+                                    "Instalar aplicativo", "Install app"))
                             .setContentText(ServerWatch.t(ctx,
-                                    "Toca para instalarla", "Tap to install it"))
+                                    "Toque para instalá-lo", "Tap to install it"))
                             .setContentIntent(pi)
                             .setAutoCancel(true)
                             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION);

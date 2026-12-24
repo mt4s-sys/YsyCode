@@ -95,7 +95,7 @@ public class LocalServerService extends Service {
                     if (nm != null) {
                         nm.notify(NID, new NotificationCompat.Builder(this, CHANNEL)
                                 .setSmallIcon(android.R.drawable.stat_notify_error)
-                                .setContentTitle(ServerWatch.t(this, "OpenCode no arranc\u00f3", "OpenCode did not start"))
+                                .setContentTitle(ServerWatch.t(this, "O YsyCode não iniciou", "YsyCode did not start"))
                                 .setContentText(String.valueOf(e.getMessage()))
                                 .setAutoCancel(true)
                                 .build());
@@ -172,11 +172,11 @@ public class LocalServerService extends Service {
 
         return new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_opencode)
-                .setContentTitle(ServerWatch.t(this, "OpenCode local", "OpenCode local"))
-                .setContentText(ServerWatch.t(this, "Servidor en 127.0.0.1:", "Server on 127.0.0.1:") + BuildConfig.SERVER_PORT)
+                .setContentTitle(ServerWatch.t(this, "YsyCode local", "YsyCode local"))
+                .setContentText(ServerWatch.t(this, "Servidor em 127.0.0.1:", "Server on 127.0.0.1:") + BuildConfig.SERVER_PORT)
                 .setContentIntent(pi)
                 .setOngoing(true)
-                .addAction(0, ServerWatch.t(this, "Detener", "Stop"), stopPi)
+                .addAction(0, ServerWatch.t(this, "Parar", "Stop"), stopPi)
                 .build();
     }
 }

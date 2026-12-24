@@ -81,7 +81,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:minHeight="56dp"
-            android:text="Iniciar y abrir"
+            android:text="Iniciar e abrir"
             app:icon="@android:drawable/ic_media_play" />
 
                 <com.google.android.material.button.MaterialButton
@@ -118,7 +118,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:minHeight="48dp"
-                android:text="Detener"
+                android:text="Parar"
                 app:icon="@android:drawable/ic_menu_close_clear_cancel" />
 
                                                                                     <com.google.android.material.card.MaterialCardView
@@ -179,7 +179,7 @@
                             android:layout_height="wrap_content"
                             android:typeface="monospace"
                             android:textSize="12sp"
-                            android:text="Listo. Pulsa Iniciar y abrir." />
+                            android:text="Pronto. Toque em Iniciar e abrir." />
                     </ScrollView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -389,7 +389,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:minHeight="44dp"
-                android:text="Reintentar"
+                android:text="Tentar novamente"
                 android:visibility="gone" />
         </LinearLayout>
 

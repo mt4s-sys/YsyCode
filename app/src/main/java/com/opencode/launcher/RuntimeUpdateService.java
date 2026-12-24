@@ -56,7 +56,7 @@ public class RuntimeUpdateService extends Service {
         if (requestedVersion == null) requestedVersion = "";
         if (running) return START_NOT_STICKY;
         startForeground(NID_PROGRESS, progress(ServerWatch.t(this,
-                "Preparando actualización", "Preparing update"), 0, 0, true));
+                "Preparando atualização", "Preparing update"), 0, 0, true));
         running = true;
         worker = new Thread(() -> {
             try {
@@ -87,7 +87,7 @@ public class RuntimeUpdateService extends Service {
             asset = UpdateCheck.opencodeRuntimeAsset(req);
         }
         if (asset == null) {
-            fail(ServerWatch.t(this, "No se pudo consultar la release",
+            fail(ServerWatch.t(this, "Não foi possível consultar a release",
                     "Could not read the release"));
             return;
         }
@@ -97,7 +97,7 @@ public class RuntimeUpdateService extends Service {
             if (UpdateCheck.cmpVer(asset.version, active) <= 0) {
                 markUpToDate(active, asset.version);
                 ServerWatch.notifyId(this, ServerWatch.NID_OC,
-                        ServerWatch.t(this, "OpenCode al día", "OpenCode is up to date"),
+                        ServerWatch.t(this, "OpenCode em dia", "OpenCode is up to date"),
                         active);
                 return;
             }
@@ -105,7 +105,7 @@ public class RuntimeUpdateService extends Service {
         if (!req.isEmpty() && !req.equalsIgnoreCase("latest")
                 && !req.equalsIgnoreCase("bundled")) {
             if (UpdateCheck.cmpVer(asset.version, req) < 0) {
-                fail(ServerWatch.t(this, "La release cambió, reintenta",
+                fail(ServerWatch.t(this, "A release mudou, tente novamente",
                         "The release changed, retry"));
                 return;
             }
@@ -162,7 +162,7 @@ public class RuntimeUpdateService extends Service {
             LocalServerService.start(this);
             if (!waitHealth(asset.version)) {
                 rollback(destDir);
-                fail(ServerWatch.t(this, "El binario nuevo no arrancó",
+                fail(ServerWatch.t(this, "O novo binário não iniciou",
                         "The new binary did not start"));
                 return;
             }
@@ -173,7 +173,7 @@ public class RuntimeUpdateService extends Service {
                     (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(NID_PROGRESS);
             ServerWatch.notifyId(this, ServerWatch.NID_OC,
-                    ServerWatch.t(this, "OpenCode actualizado", "OpenCode updated"),
+                    ServerWatch.t(this, "OpenCode atualizado", "OpenCode updated"),
                     active + " -> " + asset.version);
             // Avisa a la app abierta: el runtime se ha reiniciado con la
             // version nueva, asi que la pagina que estaba cargada se ha
@@ -221,7 +221,7 @@ public class RuntimeUpdateService extends Service {
                 }
             }
             if (!ok) {
-                fail(ServerWatch.t(this, "El binario incluido no arranco",
+                fail(ServerWatch.t(this, "O binário incluído não iniciou",
                         "The bundled binary did not start"));
                 return;
             }
@@ -233,7 +233,7 @@ public class RuntimeUpdateService extends Service {
             // no vale.
             notifyRuntimeRestarted(BuildConfig.OPENCODE_VERSION);
         } catch (Exception e) {
-            fail(ServerWatch.t(this, "No se pudo revertir", "Could not revert") + ": " + e.getMessage());
+            fail(ServerWatch.t(this, "Não foi possível reverter", "Could not revert") + ": " + e.getMessage());
         }
     }
 
@@ -479,7 +479,7 @@ public class RuntimeUpdateService extends Service {
         NotificationManager nm =
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(NID_PROGRESS, progress(
-                ServerWatch.t(this, "Descargando OpenCode ", "Downloading OpenCode ")
+                ServerWatch.t(this, "Baixando OpenCode ", "Downloading OpenCode ")
                         + pct + "%", done, total, false));
     }
 
@@ -487,7 +487,7 @@ public class RuntimeUpdateService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL,
-                    ServerWatch.t(this, "Actualización de OpenCode", "OpenCode update"),
+                    ServerWatch.t(this, "Atualização do OpenCode", "OpenCode update"),
                     NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(ch);
         }
@@ -499,7 +499,7 @@ public class RuntimeUpdateService extends Service {
         int pct = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
         return new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle(ServerWatch.t(this, "Actualizando OpenCode",
+                .setContentTitle(ServerWatch.t(this, "Atualizando o OpenCode",
                         "Updating OpenCode"))
                 .setContentText(text)
                 .setContentIntent(pi)
@@ -515,7 +515,7 @@ public class RuntimeUpdateService extends Service {
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(NID_PROGRESS);
         ServerWatch.notifyOpenCodeUpdate(this,
-                ServerWatch.t(this, "No se pudo actualizar OpenCode",
+                ServerWatch.t(this, "Não foi possível atualizar o OpenCode",
                         "OpenCode update failed"),
                 detail, requestedVersion);
     }

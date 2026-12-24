@@ -367,7 +367,7 @@ public class MainActivity extends AppCompatActivity {
             // con Reintentar y reintentos automaticos (nunca el panel).
             splashHandler.postDelayed(() -> {
                 if (!splashDone && !serverOpen) {
-                    startupFailed(T("El agente no respondio. Seguimos intentando...",
+                    startupFailed(T("O agente não respondeu. Continuando a tentar...",
                             "The agent did not answer. Still trying..."));
                 }
             }, 120000);
@@ -695,22 +695,22 @@ public class MainActivity extends AppCompatActivity {
                 refreshActionButtons();
                 setDot(false);
                 setFullscreen(false);
-                txtStatus.setText(T("Servidor no responde: reintentando",
+                txtStatus.setText(T("Servidor não responde: tentando novamente",
                         "Server not answering: retrying"));
-                log("WebView error (sin blanco): "
+                log("Erro do WebView (sem tela branca): "
                         + (error == null ? "?" : String.valueOf(error.getDescription())));
                 if (chatOnly()) {
                     if (!splashDone) {
-                        startupFailed(T("Sin conexion con el agente. Reintentando...",
+                        startupFailed(T("Sem conexão com o agente. Tentando novamente...",
                                 "No connection to the agent. Retrying..."));
                     } else {
-                        snack(T("Sin conexion con el agente", "No connection to the agent"));
+                        snack(T("Sem conexão com o agente", "No connection to the agent"));
                         new Handler(Looper.getMainLooper()).postDelayed(() -> {
                             if (!isFinishing() && !urlLoading) webLoad(URL);
                         }, 2500);
                     }
                 } else {
-                    snack(T("Servidor no responde", "Server not answering"));
+                    snack(T("Servidor não responde", "Server not answering"));
                     hideSplash();
                 }
             }
@@ -763,15 +763,15 @@ public class MainActivity extends AppCompatActivity {
                     // El Help de la web apunta al Discord de opencode (upstream):
                     // el soporte del launcher vive en nuestros issues.
                     target = Uri.parse("https://github.com/" + REPORT_REPO + "/issues");
-                    log("Help redirigido a issues del launcher");
+                    log("Ajuda redirecionada para as issues do launcher");
                 }
                 try {
                     Intent ext = new Intent(Intent.ACTION_VIEW, target);
                     ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     view.getContext().startActivity(ext);
-                    log("Abierta en navegador: " + u);
+                    log("Aberto no navegador: " + u);
                 } catch (Exception e) {
-                    log("URL externa bloqueada (sin navegador): " + u);
+                    log("URL externa bloqueada (sem navegador): " + u);
                 }
                 return true;
             }
@@ -801,8 +801,8 @@ public class MainActivity extends AppCompatActivity {
         notifPermLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     notifPermAnswered = true;
-                    log(granted ? "Avisos activados: sonara al terminar el agente."
-                            : "Avisos denegados: no sonara al terminar el agente.");
+                    log(granted ? "Avisos ativados: vai tocar quando o agente terminar."
+                            : "Avisos negados: não vai tocar quando o agente terminar.");
                     // Encadenado: primero el aviso de notificaciones, despues el
                     // salto a Ajustes para el permiso de archivos.
                     if (LocalRuntime.available(this) && !hasAllFilesAccess()) {
@@ -817,11 +817,11 @@ public class MainActivity extends AppCompatActivity {
                     try {
                         if (granted) {
                             req.grant(req.getResources());
-                            log(T("Camara permitida: se puede escanear un codigo QR",
+                            log(T("Câmera permitida: é possível escanear um código QR",
                                     "Camera allowed: QR codes can be scanned"));
                         } else {
                             req.deny();
-                            log(T("Camara denegada: no se puede escanear un codigo QR",
+                            log(T("Câmera negada: não é possível escanear um código QR",
                                     "Camera denied: QR codes cannot be scanned"));
                         }
                     } catch (Exception ignored) {
@@ -843,7 +843,7 @@ public class MainActivity extends AppCompatActivity {
                         pendingStorageSessionId = null;
                         startShareSend(share, instruction, sid);
                     } else if (!granted) {
-                        snack(T("Sin acceso a Descargas: se usa la carpeta privada",
+                        snack(T("Sem acesso a Downloads: usando a pasta privada",
                                 "No Downloads access: using the private folder"));
                     }
                 });
@@ -857,7 +857,7 @@ public class MainActivity extends AppCompatActivity {
                             p.run();
                         }
                     } else {
-                        snack(T("Bloqueado: sin desbloqueo no hay chat",
+                        snack(T("Bloqueado: sem desbloqueio não há chat",
                                 "Locked: no unlock, no chat"));
                     }
                 });
@@ -947,7 +947,7 @@ public class MainActivity extends AppCompatActivity {
                     pendingCameraRequest = request;
                     // Aviso: el boton de la web no muestra nada y puede
                     // parecer que no funciona.
-                    snack(T("Se necesita la camara para escanear el codigo QR",
+                    snack(T("A câmera é necessária para escanear o código QR",
                             "Camera access is needed to scan the QR code"));
                     cameraPermLauncher.launch(android.Manifest.permission.CAMERA);
                 } catch (Exception e) {
@@ -974,10 +974,10 @@ public class MainActivity extends AppCompatActivity {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 String all = txtLog.getText().toString();
                 cm.setPrimaryClip(ClipData.newPlainText("opencode-log", all));
-                snack(all.trim().isEmpty() ? T("Registro vacio, nada que copiar", "Log empty, nothing to copy")
-                        : T("Registro copiado (", "Log copied (") + all.length() + T(" caracteres), pegalo aqui", " chars), paste it here"));
+                snack(all.trim().isEmpty() ? T("Registro vazio, nada para copiar", "Log empty, nothing to copy")
+                        : T("Registro copiado (", "Log copied (") + all.length() + T(" caracteres), cole aqui", " chars), paste it here"));
             } catch (Exception e) {
-                snack(T("No se pudo copiar", "Could not copy"));
+                snack(T("Não foi possível copiar", "Could not copy"));
             }
         });
 
@@ -991,7 +991,7 @@ public class MainActivity extends AppCompatActivity {
 
 
 
-        log(T("Pulsa Iniciar y abrir. Si el servidor ya corre, entras directo al chat.",
+        log(T("Toque em Iniciar e abrir. Se o servidor já estiver rodando, você entra direto no chat.",
                 "Press Start and open. If the server is already running, you go straight to the chat."));
         // Next: no existe panel. Se oculta todo lo que no sea el chat; el
         // arranque vive en el splash y los fallos se reintentan ahi.
@@ -1152,7 +1152,7 @@ public class MainActivity extends AppCompatActivity {
                 // Denegado: el splash explica y ofrece reintentar.
                 pendingStartAfterPerms = false;
                 starting = false;
-                startupFailed(T("Falta 'todos los archivos' para arrancar el agente",
+                startupFailed(T("Falta 'todos os arquivos' para iniciar o agente",
                         "All files access is needed to start the agent"));
             }
         }
@@ -1168,7 +1168,7 @@ public class MainActivity extends AppCompatActivity {
                     boolean reopen = optionsDialog != null && optionsDialog.isShowing();
                     if (reopen) optionsDialog.dismiss();
                     snack(ok ? T("Root concedido", "Root granted")
-                            : T("Aun sin permiso: Magisk > Superuser > + > OpenCode",
+                            : T("Ainda sem permissão: Magisk > Superuser > + > YsyCode",
                                     "Still no permission: Magisk > Superuser > + > OpenCode"));
                     if (reopen) showOptionsDialog();
                 });
@@ -1203,26 +1203,26 @@ public class MainActivity extends AppCompatActivity {
     private String dlReasonText(int reason) {
         switch (reason) {
             case android.app.DownloadManager.ERROR_FILE_ERROR:
-                return T("no se pudo guardar el archivo (espacio o permiso)",
+                return T("não foi possível salvar o arquivo (espaço ou permissão)",
                         "could not save the file (space or permission)");
             case android.app.DownloadManager.ERROR_INSUFFICIENT_SPACE:
-                return T("sin espacio en el movil", "no space on the phone");
+                return T("sem espaço no celular", "no space on the phone");
             case android.app.DownloadManager.ERROR_DEVICE_NOT_FOUND:
-                return T("almacenamiento no disponible", "storage not available");
+                return T("armazenamento indisponível", "storage not available");
             case android.app.DownloadManager.ERROR_HTTP_DATA_ERROR:
-                return T("corte de red durante la descarga",
+                return T("queda de rede durante o download",
                         "network dropped during the download");
             case android.app.DownloadManager.ERROR_UNHANDLED_HTTP_CODE:
-                return T("GitHub respondio raro (http)",
+                return T("O GitHub respondeu de forma inesperada (http)",
                         "GitHub returned an unexpected response (http)");
             case android.app.DownloadManager.ERROR_TOO_MANY_REDIRECTS:
-                return T("demasiadas redirecciones", "too many redirects");
+                return T("redirecionamentos demais", "too many redirects");
             case android.app.DownloadManager.ERROR_CANNOT_RESUME:
-                return T("descarga interrumpida y no reanudable: reintenta",
+                return T("download interrompido e sem retorno: tente novamente",
                         "download interrupted and cannot resume: try again");
             default:
                 if (reason >= 400 && reason < 600)
-                    return "HTTP " + reason + T(" en GitHub", " from GitHub");
+                    return "HTTP " + reason + T(" no GitHub", " from GitHub");
                 return T("motivo ", "reason ") + reason;
         }
     }
@@ -1239,10 +1239,10 @@ public class MainActivity extends AppCompatActivity {
             Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + getPackageName()));
             startActivity(i);
-            snack(T("Activa el permiso y vuelve", "Enable the permission and come back"));
-            log("Activa: Permisos > Run commands in Termux environment. Luego vuelve y pulsa el boton grande.");
+            snack(T("Ative a permissão e volte", "Enable the permission and come back"));
+            log("Ative: Permissões > Run commands in Termux environment. Depois volte e toque no botão grande.");
         } catch (Exception e) {
-            log("Abre manual: Ajustes > Apps > OpenCode Android > Permisos.");
+            log("Abra manualmente: Ajustes > Apps > YsyCode > Permissões.");
         }
     }
 
@@ -1264,11 +1264,11 @@ public class MainActivity extends AppCompatActivity {
                 body.put("permission", JSONObject.NULL);
             }
             httpJson("PATCH", "/global/config", body, 20000);
-            final String msg = T("Permisos auto aplicados: ", "Auto-approve applied: ")
+            final String msg = T("Permissões automáticas aplicadas: ", "Auto-approve applied: ")
                     + (allow ? "allow" : "default");
             runOnUiThread(() -> log(msg));
         } catch (Exception e) {
-            final String msg = T("No se pudo aplicar permisos auto: ",
+            final String msg = T("Não foi possível aplicar permissões automáticas: ",
                     "Could not apply auto-approve: ") + e.getMessage();
             runOnUiThread(() -> log(msg));
         }
@@ -1276,14 +1276,14 @@ public class MainActivity extends AppCompatActivity {
     /** Cambia el interruptor global: guarda, avisa y reinicia si el servidor corre. */
     private void setAutoPerm(boolean now) {
         getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("auto_perm", now).apply();
-        log(T("Interruptor permisos-auto: ", "Auto-approve switch: ") + (now ? "S" : "NO"));
-        snack(now ? T("Permisos automticos activados", "Auto-approve enabled")
-                : T("Permisos automticos desactivados", "Auto-approve disabled"));
+        log(T("Interruptor de permissões automáticas: ", "Auto-approve switch: ") + (now ? "S" : "NO"));
+        snack(now ? T("Permissões automáticas ativadas", "Auto-approve enabled")
+                : T("Permissões automáticas desativadas", "Auto-approve disabled"));
         if (serverOpen) {
-            log(T("Reinicio para aplicar el cambio...", "Restarting to apply the change..."));
+            log(T("Reiniciando para aplicar a mudança...", "Restarting to apply the change..."));
             restartServer();
         } else {
-            log(T("Se aplicar al arrancar el servidor.", "Will apply on server start."));
+            log(T("Será aplicado ao iniciar o servidor.", "Will apply on server start."));
         }
     }
     private String stopRuntime() {
@@ -1300,8 +1300,8 @@ public class MainActivity extends AppCompatActivity {
             boolean gone = waitForPortGone(8000);
             runOnUiThread(() -> {
                 setBusy(false);
-                log("$ reiniciar (fase 1 detener):\n" + out
-                        + (gone ? "\nDetenido, arrancando..." : "\nAviso: puerto seguia abierto, arranco igual..."));
+                log("$ reiniciar (fase 1 parar):\n" + out
+                        + (gone ? "\nParado, iniciando..." : "\nAviso: a porta continuava aberta, inicio mesmo assim..."));
                 startServerSequence();
             });
         }).start();
@@ -1319,16 +1319,16 @@ public class MainActivity extends AppCompatActivity {
                 serverOpen = open;
                 refreshActionButtons();
                 setDot(open);
-                txtStatus.setText(open ? T("Servidor abierto (sigue vivo)", "Server open (still alive)")
-                        : T("Servidor detenido", "Server stopped"));
+                txtStatus.setText(open ? T("Servidor aberto (continua ativo)", "Server open (still alive)")
+                        : T("Servidor parado", "Server stopped"));
                 log("$ detener\n" + out + (open ? "\nSIGUE ABIERTO" : "\nOK detenido"));
-                snack(open ? T("Sigue abierto, mira el registro", "Still open, check the log")
-                        : T("Servidor detenido", "Server stopped"));
+                snack(open ? T("Continua aberto, veja o registro", "Still open, check the log")
+                        : T("Servidor parado", "Server stopped"));
                 if (!open && !chatOnly()) setFullscreen(false);
                 if (!open) {
                     getSharedPreferences("app", MODE_PRIVATE).edit()
                             .putBoolean(ServerWatch.PREF_WD_HOLD, true).apply();
-                    log(T("Viga en pausa hasta el prximo arranque.",
+                    log(T("Watchdog pausado até a próxima inicialização.",
                             "Watchdog paused until next start."));
                 }
             });
@@ -1359,12 +1359,12 @@ public class MainActivity extends AppCompatActivity {
                     .apply();
             LocalRuntime.stop();
             LocalServerService.start(this);
-            snack(T("Revertido a " + BuildConfig.OPENCODE_VERSION,
+            snack(T("Revertido para " + BuildConfig.OPENCODE_VERSION,
                     "Reverted to " + BuildConfig.OPENCODE_VERSION));
-            log("Revertido opencode a la version incluida: " + BuildConfig.OPENCODE_VERSION);
+            log("OpenCode revertido para a versão incluída: " + BuildConfig.OPENCODE_VERSION);
         } catch (Exception e) {
-            log("No se pudo revertir: " + e.getMessage());
-            snack(T("No se pudo revertir", "Could not revert"));
+            log("Não foi possível reverter: " + e.getMessage());
+            snack(T("Não foi possível reverter", "Could not revert"));
         }
     }
 
@@ -1374,7 +1374,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void startRuntimeUpdate(String version) {
         if (!hasAllFilesAccess()) {
-            snack(T("Activa 'todos los archivos' y repite", "Enable 'All files' and retry"));
+            snack(T("Ative 'todos os arquivos' e repita", "Enable 'All files' and retry"));
             openAllFilesSettings();
             return;
         }
@@ -1383,17 +1383,17 @@ public class MainActivity extends AppCompatActivity {
                     .setAction(RuntimeUpdateService.ACTION_INSTALL)
                     .putExtra(RuntimeUpdateService.EXTRA_VERSION, version == null ? "" : version);
             startForegroundService(i);
-            snack(T("Actualizando opencode...", "Updating opencode..."));
+            snack(T("Atualizando o OpenCode...", "Updating opencode..."));
         } catch (Exception e) {
-            log("No se pudo iniciar la actualizacion: " + e.getMessage());
-            snack(T("No se pudo iniciar la actualizacion", "Could not start the update"));
+            log("Não foi possível iniciar a atualização: " + e.getMessage());
+            snack(T("Não foi possível iniciar a atualização", "Could not start the update"));
         }
     }
 
     /** Selector de version del runtime de opencode. */
     private void showRuntimeVersionPicker() {
         if (!hasAllFilesAccess()) {
-            snack(T("Activa 'todos los archivos' y repite", "Enable 'All files' and retry"));
+            snack(T("Ative 'todos os arquivos' e repita", "Enable 'All files' and retry"));
             openAllFilesSettings();
             return;
         }
@@ -1420,12 +1420,12 @@ public class MainActivity extends AppCompatActivity {
             pbLp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
             box.addView(pb, pbLp);
             android.widget.TextView tv = new android.widget.TextView(this);
-            tv.setText(T("Cargando versiones...", "Loading versions..."));
+            tv.setText(T("Carregando versões...", "Loading versions..."));
             tv.setGravity(android.view.Gravity.CENTER);
             tv.setPadding(0, pad / 2, 0, 0);
             box.addView(tv);
             loading = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(T("Elegir version de OpenCode", "Choose OpenCode version"))
+                    .setTitle(T("Escolher versão do OpenCode", "Choose OpenCode version"))
                     .setView(box)
                     .setNegativeButton(T("Cancelar", "Cancel"), null)
                     .create();
@@ -1443,7 +1443,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 runtimePickerBusy = false;
                 if (versions == null || versions.isEmpty()) {
-                    snack(T("No se pudo consultar las versiones", "Could not fetch versions"));
+                    snack(T("Não foi possível consultar as versões", "Could not fetch versions"));
                     return;
                 }
                 String active = LocalRuntime.activeVersion(this);
@@ -1460,15 +1460,15 @@ public class MainActivity extends AppCompatActivity {
                 }
                 String[] items = new String[filtered.size() + 1];
                 items[0] = bundled
-                        + (bundled.equals(active) ? T(" (activa)", " (active)") : "")
+                        + (bundled.equals(active) ? T(" (ativa)", " (active)") : "")
                         + T(" (recomendada)", " (recommended)");
                 for (int i = 0; i < filtered.size(); i++) {
                     String v = filtered.get(i);
                     items[i + 1] = v + (v.equals(active)
-                            ? T(" (activa)", " (active)") : "");
+                            ? T(" (ativa)", " (active)") : "");
                 }
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle(T("Elegir version de OpenCode", "Choose OpenCode version"))
+                        .setTitle(T("Escolher versão do OpenCode", "Choose OpenCode version"))
                         .setItems(items, (d, which) -> {
                             String chosen = (which == 0) ? "bundled" : filtered.get(which - 1);
                             startRuntimeUpdate(chosen);
@@ -1485,8 +1485,8 @@ public class MainActivity extends AppCompatActivity {
         if (!appUpdatePending || appUpdUrl.isEmpty()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !getPackageManager().canRequestPackageInstalls()) {
-            log("Permite 'instalar apps desconocidas' para esta app y vuelve a pulsar Descargar.");
-            snack(T("Permite instalar apps y repite", "Allow installing apps and retry"));
+            log("Permita 'instalar apps desconhecidos' para este app e toque em Baixar novamente.");
+            snack(T("Permita instalar apps e repita", "Allow installing apps and retry"));
             openUnknownSourcesSettings();
             return;
         }
@@ -1511,19 +1511,19 @@ public class MainActivity extends AppCompatActivity {
             StringBuilder t = new StringBuilder();
             try {
                 if (!LocalToolbox.complete(this)) {
-                    setSplashStatus(T("Instalando herramientas...", "Installing tools..."));
+                    setSplashStatus(T("Instalando ferramentas...", "Installing tools..."));
                 } else {
                     t.append(T("0) runtime local (proot)...\n", "0) local runtime (proot)...\n"));
                     runOnUiThread(() -> {
                         splashProgress(5);
-                        setSplashStatus(T("Arrancando servidor...", "Starting server..."));
+                        setSplashStatus(T("Iniciando servidor...", "Starting server..."));
                     });
                 }
                 LocalServerService.start(this);
                 // El toolbox se instala en segundo plano (ToolboxService): no
                 // bloqueamos aqui. Cuando termine, ToolboxService reinicia el
                 // servidor para que el sandbox vea el PATH nuevo.
-                t.append(T("Servicio lanzado; esperando el puerto ", "Service started; waiting for port "))
+                t.append(T("Serviço iniciado; esperando a porta ", "Service started; waiting for port "))
                         .append(PORT).append("...\n");
                 boolean open = waitForPort(120000);
                 if (open) {
@@ -1531,7 +1531,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 boolean httpOk = false;
                 if (open) {
-                    t.append(T("Puerto abierto; esperando el primer HTTP 200...\n",
+                    t.append(T("Porta aberta; esperando o primeiro HTTP 200...\n",
                             "Port open; waiting for the first HTTP 200...\n"));
                     httpOk = waitForHttp(45000);
                     if (httpOk) {
@@ -1548,11 +1548,11 @@ public class MainActivity extends AppCompatActivity {
                     serverOpen = done;
                     refreshActionButtons();
                     setDot(done);
-                    txtStatus.setText(done ? T("Servidor abierto", "Server open")
-                            : T("Servidor sigue cerrado", "Server still closed"));
+                    txtStatus.setText(done ? T("Servidor aberto", "Server open")
+                            : T("Servidor continua fechado", "Server still closed"));
                     log(transcript + (done
-                            ? T("OK: runtime local en ", "OK: local runtime at ") + URL
-                            : T("FALLO: revisa logcat con etiqueta OpenCodeLocal",
+                            ? T("OK: runtime local em ", "OK: local runtime at ") + URL
+                            : T("FALHA: verifique o logcat com a tag OpenCodeLocal",
                                     "FAILED: check logcat tag OpenCodeLocal")));
                     if (done) {
                         getSharedPreferences("app", MODE_PRIVATE).edit()
@@ -1563,14 +1563,14 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         // Si no arranco, el splash muestra Reintentar y la
                         // app reintenta sola; el panel ya no existe en Next.
-                        startupFailed(T("No arranco. Reintentando...",
+                        startupFailed(T("Não iniciou. Tentando novamente...",
                                 "Did not start. Retrying..."));
                     }
-                    snack(done ? T("Servidor abierto", "Server open")
-                            : T("No arranco: mira el registro", "Did not start: check the log"));
+                    snack(done ? T("Servidor aberto", "Server open")
+                            : T("Não iniciou: veja o registro", "Did not start: check the log"));
                     if (done && !shareBlocksAutoOpen()) {
                         if (httpOkF) {
-                            setSplashStatus(T("Abriendo el chat...", "Opening the chat..."));
+                            setSplashStatus(T("Abrindo o chat...", "Opening the chat..."));
                             enterChatLocked(() -> {
                                 webLoad(takeChatUrl());
                                 setFullscreen(true);
@@ -1578,7 +1578,7 @@ public class MainActivity extends AppCompatActivity {
                         } else {
                             // Puerto abierto pero HTTP lento: se sigue esperando
                             // dentro del splash, sin pedirle nada al usuario.
-                            setSplashStatus(T("Abriendo el chat...", "Opening the chat..."));
+                            setSplashStatus(T("Abrindo o chat...", "Opening the chat..."));
                             new Handler(Looper.getMainLooper())
                                     .postDelayed(this::enterChatBlocking, 1500);
                         }
@@ -1590,10 +1590,10 @@ public class MainActivity extends AppCompatActivity {
                     starting = false;
                     refreshActionButtons();
                     setDot(false);
-                    txtStatus.setText(T("Runtime local fallo", "Local runtime failed"));
-                    log(t.toString() + "ERROR: " + e + "\nRevisa logcat con etiqueta OpenCodeLocal.");
-                    snack(T("Runtime local fallo, mira el registro", "Local runtime failed, check the log"));
-                    startupFailed(T("Runtime local fallo. Reintentando...",
+                    txtStatus.setText(T("Falha no runtime local", "Local runtime failed"));
+                    log(t.toString() + "ERROR: " + e + "\nVerifique o logcat com a tag OpenCodeLocal.");
+                    snack(T("Falha no runtime local, veja o registro", "Local runtime failed, check the log"));
+                    startupFailed(T("Falha no runtime local. Tentando novamente...",
                             "Local runtime failed. Retrying..."));
                 });
             }
@@ -1609,7 +1609,7 @@ public class MainActivity extends AppCompatActivity {
         setBusy(true);
         if (!LocalRuntime.available(this)) {
             setBusy(false);
-            snack(T("Runtime local no disponible", "Local runtime not available"));
+            snack(T("Runtime local indisponível", "Local runtime not available"));
             return;
         }
         // El runtime local necesita leer/escribir archivos del movil: sin el
@@ -1620,7 +1620,7 @@ public class MainActivity extends AppCompatActivity {
                 // Ya se pidio en esta sesion: se avisa y se reintenta solo.
                 pendingStartAfterPerms = false;
                 starting = false;
-                startupFailed(T("Falta 'todos los archivos' para arrancar el agente",
+                startupFailed(T("Falta 'todos os arquivos' para iniciar o agente",
                         "All files access is needed to start the agent"));
             } else {
                 askAllFilesAccess();
@@ -1686,19 +1686,19 @@ public class MainActivity extends AppCompatActivity {
 
         View content = getLayoutInflater().inflate(R.layout.share_sheet, null);
         ((TextView) content.findViewById(R.id.shareTitle))
-                .setText(T("Compartir con opencode", "Share with opencode"));
+                .setText(T("Compartilhar com YsyCode", "Share with YsyCode"));
         ((TextView) content.findViewById(R.id.shareSubtitle))
-                .setText(T("Elige dnde enviarlo", "Choose where to send it"));
+                .setText(T("Escolha para onde enviar", "Choose where to send it"));
         ((TextView) content.findViewById(R.id.shareSessionLabel))
-                .setText(T("Enviar a", "Send to"));
+                .setText(T("Enviar para", "Send to"));
         ((TextView) content.findViewById(R.id.sharePreview))
                 .setText(sharePreview(share));
         shareSessionNameView = content.findViewById(R.id.shareSessionName);
         shareSessionSubView = content.findViewById(R.id.shareSessionSub);
-        shareSessionNameView.setText(T("Cargando sesiones", "Loading sessions"));
-        shareSessionSubView.setText(T("Comprobando servidor", "Checking server"));
+        shareSessionNameView.setText(T("Carregando sessões", "Loading sessions"));
+        shareSessionSubView.setText(T("Verificando servidor", "Checking server"));
         shareInstructionView = content.findViewById(R.id.shareInstruction);
-        shareInstructionView.setHint(T("Instruccin opcional", "Optional instruction"));
+        shareInstructionView.setHint(T("Instrução opcional", "Optional instruction"));
         shareSendButton = content.findViewById(R.id.shareSend);
         shareSendButton.setText(T("Enviar", "Send"));
         ((MaterialButton) content.findViewById(R.id.shareCancel))
@@ -1754,24 +1754,24 @@ public class MainActivity extends AppCompatActivity {
         if (shareSessionPicker != null && shareSessionPicker.isShowing()) return;
         View content = getLayoutInflater().inflate(R.layout.share_session_picker, null);
         ((TextView) content.findViewById(R.id.sharePickerTitle))
-                .setText(T("Enviar a", "Send to"));
+                .setText(T("Enviar para", "Send to"));
         ((TextView) content.findViewById(R.id.sharePickerSub))
-                .setText(T("Elige una conversacin nueva o existente",
+                .setText(T("Escolha uma conversa nova ou existente",
                         "Choose a new or existing conversation"));
         LinearLayout list = content.findViewById(R.id.sharePickerList);
         addShareSessionOption(list, null,
-                T("Nueva sesin", "New session"),
-                T("Crear una conversacin nueva", "Create a new conversation"));
+                T("Nova sessão", "New session"),
+                T("Criar uma conversa nova", "Create a new conversation"));
         if (shareSessionsLoading) {
-            addShareSessionInfo(list, T("Cargando sesiones", "Loading sessions"));
+            addShareSessionInfo(list, T("Carregando sessões", "Loading sessions"));
         } else if (shareSessions.isEmpty()) {
-            addShareSessionInfo(list, T("No hay sesiones todava", "No sessions yet"));
+            addShareSessionInfo(list, T("Nenhuma sessão ainda", "No sessions yet"));
         } else {
             for (ShareSession session : shareSessions) {
                 String title = session.title == null || session.title.trim().isEmpty()
-                        ? T("Sesin sin ttulo", "Untitled session") : session.title.trim();
+                        ? T("Sessão sem título", "Untitled session") : session.title.trim();
                 addShareSessionOption(list, session.id, title,
-                        T("Sesin existente", "Existing session")
+                        T("Sessão existente", "Existing session")
                                 + (session.updated > 0
                                 ? "  " + shareRelativeTime(session.updated) : ""));
             }
@@ -1879,12 +1879,12 @@ public class MainActivity extends AppCompatActivity {
     private void updateShareSessionRow() {
         if (shareSessionNameView == null || shareSessionSubView == null) return;
         if (shareTargetSessionId == null) {
-            shareSessionNameView.setText(T("Nueva sesin", "New session"));
-            shareSessionSubView.setText(T("Se crear al enviar", "Created when you send"));
+            shareSessionNameView.setText(T("Nova sessão", "New session"));
+            shareSessionSubView.setText(T("Criada ao enviar", "Created when you send"));
         } else {
             shareSessionNameView.setText(shareTargetSessionTitle == null
-                    ? T("Sesin seleccionada", "Selected session") : shareTargetSessionTitle);
-            shareSessionSubView.setText(T("Sesin existente", "Existing session"));
+                    ? T("Sessão selecionada", "Selected session") : shareTargetSessionTitle);
+            shareSessionSubView.setText(T("Sessão existente", "Existing session"));
         }
     }
 
@@ -1906,8 +1906,8 @@ public class MainActivity extends AppCompatActivity {
                     if (generation != shareSessionsGeneration) return;
                     shareSessionsLoading = false;
                     if (shareTargetSessionId == null) {
-                        shareSessionNameView.setText(T("Nueva sesin", "New session"));
-                        shareSessionSubView.setText(T("Servidor no disponible: se crear al enviar",
+                        shareSessionNameView.setText(T("Nova sessão", "New session"));
+                        shareSessionSubView.setText(T("Servidor indisponível: será criada ao enviar",
                                 "Server unavailable: will be created on send"));
                     }
                 });
@@ -1934,11 +1934,11 @@ public class MainActivity extends AppCompatActivity {
                     if (generation != shareSessionsGeneration) return;
                     shareSessionsLoading = false;
                     if (shareTargetSessionId == null) {
-                        shareSessionNameView.setText(T("Nueva sesin", "New session"));
-                        shareSessionSubView.setText(T("No se pudieron cargar las sesiones",
+                        shareSessionNameView.setText(T("Nova sessão", "New session"));
+                        shareSessionSubView.setText(T("Não foi possível carregar as sessões",
                                 "Could not load sessions"));
                     }
-                    log(T("Share sesiones: ", "Share sessions: ") + msg);
+                    log(T("Sessões do compartilhamento: ", "Share sessions: ") + msg);
                 });
             }
         }).start();
@@ -1957,8 +1957,8 @@ public class MainActivity extends AppCompatActivity {
                     shareServerStartFailed = false;
                     runOnUiThread(() -> {
                         if (btnStart != null && btnStart.isEnabled()) {
-                            setShareSessionStatus(T("Arrancando servidor", "Starting server"),
-                                    T("Puede tardar unos segundos", "This may take a few seconds"));
+                            setShareSessionStatus(T("Iniciando servidor", "Starting server"),
+                                    T("Pode levar alguns segundos", "This may take a few seconds"));
                             startServerSequence();
                         }
                     });
@@ -2014,7 +2014,7 @@ public class MainActivity extends AppCompatActivity {
     private String shareRelativeTime(long millis) {
         long diff = System.currentTimeMillis() - millis;
         if (diff < 0) diff = 0;
-        if (diff < 60_000L) return T("ahora", "now");
+        if (diff < 60_000L) return T("agora", "now");
         if (diff < 3_600_000L) return (diff / 60_000L) + T(" min", " min");
         if (diff < 86_400_000L) return (diff / 3_600_000L) + T(" h", " h");
         if (diff < 604_800_000L) return (diff / 86_400_000L) + T(" d", " d");
@@ -2034,7 +2034,7 @@ public class MainActivity extends AppCompatActivity {
         }
         if (!share.uris.isEmpty()) {
             if (sb.length() > 0) sb.append("\n\n");
-            sb.append(T("Archivos: ", "Files: ")).append(share.uris.size());
+            sb.append(T("Arquivos: ", "Files: ")).append(share.uris.size());
             for (int i = 0; i < share.uris.size() && i < 3; i++) {
                 sb.append("\n- ").append(displayName(share.uris.get(i)));
             }
@@ -2049,13 +2049,13 @@ public class MainActivity extends AppCompatActivity {
             pendingStorageInstruction = instruction;
             pendingStorageSessionId = targetSessionId;
             if (Build.VERSION.SDK_INT >= 30) {
-                snack(T("Activa 'Todos los archivos' para compartir archivos",
+                snack(T("Ative 'Todos os arquivos' para compartilhar arquivos",
                         "Enable 'All files' to share files"));
                 try {
                     startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                             Uri.parse("package:" + getPackageName())));
                 } catch (Exception e) {
-                    log("Abre manual: Ajustes > Apps > OpenCode Android > Todos los archivos.");
+                    log("Abra manualmente: Ajustes > Apps > YsyCode > Todos os arquivos.");
                 }
                 return;
             }
@@ -2071,12 +2071,12 @@ public class MainActivity extends AppCompatActivity {
         enterChatLocked(() -> {
             shareOpening = true;
             setBusy(true);
-            log(T("Compartido: preparando envio...", "Share: preparing..."));
+            log(T("Compartilhado: preparando envio...", "Share: preparing..."));
             new Thread(() -> {
                 try {
                     List<File> files = copyShareFiles(share);
                     if (!ensureShareServerReady(90000)) {
-                        throw new Exception(T("el servidor no arranco", "the server did not start"));
+                        throw new Exception(T("o servidor não iniciou", "the server did not start"));
                     }
                     String sid = targetSessionId;
                     if (sid == null || sid.isEmpty()) {
@@ -2091,13 +2091,13 @@ public class MainActivity extends AppCompatActivity {
                         webLoad(sessionUrl);
                     });
                     sendSharePrompt(sessionId, message);
-                    runOnUiThread(() -> snack(T("Compartido con opencode", "Shared with opencode")));
+                    runOnUiThread(() -> snack(T("Compartilhado com YsyCode", "Shared with YsyCode")));
                 } catch (Exception e) {
                     String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                     runOnUiThread(() -> {
                         setBusy(false);
-                        log(T("Share fallo: ", "Share failed: ") + msg);
-                        snack(T("No se pudo compartir: ", "Could not share: ") + msg);
+                        log(T("Falha ao compartilhar: ", "Share failed: ") + msg);
+                        snack(T("Não foi possível compartilhar: ", "Could not share: ") + msg);
                     });
                 } finally {
                     new Handler(Looper.getMainLooper()).postDelayed(() -> shareOpening = false, 8000);
@@ -2111,7 +2111,7 @@ public class MainActivity extends AppCompatActivity {
         if (share.uris.isEmpty()) return out;
         File dir = shareDir();
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
-            throw new Exception(T("no pude crear la carpeta de archivos", "could not create the files folder"));
+            throw new Exception(T("não foi possível criar a pasta de arquivos", "could not create the files folder"));
         }
         cleanupOldShares(dir);
         long total = 0;
@@ -2121,17 +2121,17 @@ public class MainActivity extends AppCompatActivity {
             long copied = 0;
             try (InputStream in = getContentResolver().openInputStream(uri);
                     FileOutputStream os = new FileOutputStream(dest)) {
-                if (in == null) throw new Exception(T("no pude leer el archivo", "could not read the file"));
+                if (in == null) throw new Exception(T("não foi possível ler o arquivo", "could not read the file"));
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     copied += n;
                     total += n;
                     if (copied > MAX_SHARE_BYTES) {
-                        throw new Exception(T("archivo demasiado grande", "file too large"));
+                        throw new Exception(T("arquivo muito grande", "file too large"));
                     }
                     if (total > MAX_SHARE_TOTAL_BYTES) {
-                        throw new Exception(T("archivos demasiado grandes", "files too large"));
+                        throw new Exception(T("arquivos muito grandes", "files too large"));
                     }
                     os.write(buf, 0, n);
                 }
@@ -2196,13 +2196,13 @@ public class MainActivity extends AppCompatActivity {
             sb.append(share.text.trim()).append("\n\n");
         }
         if (!files.isEmpty()) {
-            sb.append(T("Archivos compartidos:", "Shared files:")).append("\n");
+            sb.append(T("Arquivos compartilhados:", "Shared files:")).append("\n");
             for (File file : files) sb.append("- ").append(file.getAbsolutePath()).append("\n");
             sb.append("\n");
         }
         String extra = instruction == null ? "" : instruction.trim();
         if (!extra.isEmpty()) sb.append(extra);
-        else sb.append(T("Revisa lo que te comparto.", "Take a look at what I'm sharing."));
+        else sb.append(T("Veja o que estou compartilhando.", "Take a look at what I'm sharing."));
         return sb.toString().trim();
     }
 
@@ -2219,7 +2219,7 @@ public class MainActivity extends AppCompatActivity {
             title = displayName(share.uris.get(0));
         }
         if (title == null || title.trim().isEmpty()) {
-            title = T("Compartido desde Android", "Shared from Android");
+            title = T("Compartilhado do Android", "Shared from Android");
         }
         title = title.trim();
         return title.length() > 80 ? title.substring(0, 80) : title;
@@ -2230,7 +2230,7 @@ public class MainActivity extends AppCompatActivity {
         body.put("title", shareTitle(share));
         JSONObject session = httpJson("POST", "/session", body, 20000);
         String id = session.optString("id", "");
-        if (id.isEmpty()) throw new Exception(T("respuesta sin sesion", "response without a session"));
+        if (id.isEmpty()) throw new Exception(T("resposta sem sessão", "response without a session"));
         return id;
     }
 
@@ -2521,7 +2521,7 @@ public class MainActivity extends AppCompatActivity {
             android.app.NotificationChannel ch = new android.app.NotificationChannel(
                     "oc-agent", T("Agente", "Agent"),
                     android.app.NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription(T("Avisos cuando el agente termina",
+            ch.setDescription(T("Avisos quando o agente termina",
                     "Alerts when the agent finishes"));
             nm.createNotificationChannel(ch);
         } catch (Exception ignored) {
@@ -2575,7 +2575,7 @@ public class MainActivity extends AppCompatActivity {
             web.evaluateJavascript(
                     "(function(){try{"
                     + "var old=document.getElementById('oc-footbar');"
-                    + "var labels=['Ajustes','Settings','Ayuda','Help'];"
+                    + "var labels=['Ajustes','Configurações','Settings','Ayuda','Ajuda','Help'];"
                     // Recorrer nodos de texto evita el textContent de cada
                     // elemento (coste O(n^2) en paginas con muchos mensajes).
                     + "function scan(){var out=[],w=document.createTreeWalker("
@@ -3185,12 +3185,12 @@ public class MainActivity extends AppCompatActivity {
             pendingRetry = null;
             if (isFinishing() || serverOpen || starting) return;
             if (!hasAllFilesAccess()) {
-                startupFailed(T("Falta 'todos los archivos' para arrancar el agente",
+                startupFailed(T("Falta 'todos os arquivos' para iniciar o agente",
                         "All files access is needed to start the agent"));
                 return;
             }
             if (splashRetry != null) splashRetry.setVisibility(View.GONE);
-            setSplashStatus(T("Reintentando...", "Retrying..."));
+            setSplashStatus(T("Tentando novamente...", "Retrying..."));
             startServerSequence();
         };
         new Handler(Looper.getMainLooper()).postDelayed(pendingRetry, delays[idx]);
@@ -3203,7 +3203,7 @@ public class MainActivity extends AppCompatActivity {
         }
         retryAttempt = 0;
         if (splashRetry != null) splashRetry.setVisibility(View.GONE);
-        setSplashStatus(T("Reintentando...", "Retrying..."));
+        setSplashStatus(T("Tentando novamente...", "Retrying..."));
         startServerSequence();
     }
 
@@ -3214,19 +3214,19 @@ public class MainActivity extends AppCompatActivity {
             starting = true;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if (!LocalToolbox.complete(this)) {
-                    setSplashStatus(T("Instalando herramientas...", "Installing tools..."));
+                    setSplashStatus(T("Instalando ferramentas...", "Installing tools..."));
                 } else {
-                    setSplashStatus(T("Arrancando servidor...", "Starting server..."));
+                    setSplashStatus(T("Iniciando servidor...", "Starting server..."));
                 }
                 startServerSequence();
             });
             return;
         }
-        setSplashStatus(T("Comprobando servidor...", "Checking server..."));
+        setSplashStatus(T("Verificando servidor...", "Checking server..."));
         new Thread(() -> {
             if (waitForHttp(15000)) {
                 runOnUiThread(() -> {
-                    setSplashStatus(T("Abriendo el chat...", "Opening the chat..."));
+                    setSplashStatus(T("Abrindo o chat...", "Opening the chat..."));
                     // Si responde, el setup esta probado: asistente completado.
                     enterChatLocked(() -> {
                         loadChatUrl();
@@ -3236,9 +3236,9 @@ public class MainActivity extends AppCompatActivity {
             } else if (!isPortOpen()) {
                 runOnUiThread(() -> {
                     if (!LocalToolbox.complete(this)) {
-                        setSplashStatus(T("Instalando herramientas...", "Installing tools..."));
+                        setSplashStatus(T("Instalando ferramentas...", "Installing tools..."));
                     } else {
-                        setSplashStatus(T("Arrancando servidor...", "Starting server..."));
+                        setSplashStatus(T("Iniciando servidor...", "Starting server..."));
                     }
                     if (btnStart.isEnabled()) btnStart.performClick();
                 });
@@ -3263,18 +3263,18 @@ public class MainActivity extends AppCompatActivity {
         android.app.KeyguardManager km = (android.app.KeyguardManager)
                 getSystemService(Context.KEYGUARD_SERVICE);
         if (km == null || !km.isDeviceSecure()) {
-            snack(T("Pon bloqueo al mvil primero (Ajustes > Seguridad)",
+            snack(T("Defina um bloqueio de tela primeiro (Ajustes > Segurança)",
                     "Set a screen lock first (Settings > Security)"));
             try {
                 startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
             } catch (Exception e) {
-                log("Abre manual: Ajustes > Seguridad > Bloqueo de pantalla.");
+                log("Abra manualmente: Ajustes > Segurança > Bloqueio de tela.");
             }
             return;
         }
         try {
             Intent auth = km.createConfirmDeviceCredentialIntent(
-                    T("Desbloquea para entrar al chat", "Unlock to open the chat"), "");
+                    T("Desbloqueie para entrar no chat", "Unlock to open the chat"), "");
             if (auth == null) {
                 after.run();
                 return;
@@ -3282,7 +3282,7 @@ public class MainActivity extends AppCompatActivity {
             pendingUnlock = after;
             lockLauncher.launch(auth);
         } catch (Exception e) {
-            log("Bloqueo no disponible, entro igual: " + e.getMessage());
+            log("Bloqueio indisponível, entrando mesmo assim: " + e.getMessage());
             after.run();
         }
     }
@@ -3297,7 +3297,7 @@ public class MainActivity extends AppCompatActivity {
     private void enterChatBlockingCore() {
         final int gen = ++openGen;
         setBusy(true);
-        txtStatus.setText(T("Comprobando servidor", "Checking server"));
+        txtStatus.setText(T("Verificando servidor", "Checking server"));
         new Thread(() -> {
             if (!isPortOpen()) {
                 runOnUiThread(() -> {
@@ -3305,15 +3305,15 @@ public class MainActivity extends AppCompatActivity {
                     if (!btnStart.isEnabled()) {
                         // Boton oscurecido = pasos a medias: no se arranca a
                         // ciegas, la tira de puntos dice que falta.
-                        txtStatus.setText(T("Faltan pasos: completa los puntos",
+                        txtStatus.setText(T("Faltam passos: complete os pontos",
                                 "Steps missing: complete the dots"));
-                        log("Abrir chat: aun faltan pasos del primer arranque."
-                                + " Completa la lista de puntos y pulsa Iniciar.");
+                        log("Abrir chat: ainda faltam passos da primeira inicialização."
+                                + " Complete a lista de pontos e toque em Iniciar.");
                         setBusy(false);
                         return;
                     }
-                    txtStatus.setText(T("Servidor parado: arrancando", "Server stopped: starting"));
-                    log("Abrir chat con servidor parado: arranco solo.");
+                    txtStatus.setText(T("Servidor parado: iniciando", "Server stopped: starting"));
+                    log("Abrir chat com servidor parado: inicio sozinho.");
                     btnStart.performClick();
                     setBusy(false);
                 });
@@ -3325,7 +3325,7 @@ public class MainActivity extends AppCompatActivity {
                 final int s = waited + 5;
                 runOnUiThread(() -> {
                     if (gen == openGen) txtStatus.setText(
-                            T("Esperando respuesta " + s + "s", "Waiting for answer " + s + "s"));
+                            T("Aguardando resposta " + s + "s", "Waiting for answer " + s + "s"));
                 });
             }
             if (gen != openGen || isFinishing()) return;
@@ -3342,16 +3342,16 @@ public class MainActivity extends AppCompatActivity {
                 } else if (isPortOpen()) {
                     // Puerto abierto pero sin HTTP en 60s: servidor colgado
                     // (escucha pero no responde). Reinicio solo, sin pedir nada.
-                    txtStatus.setText(T("Servidor colgado: reiniciando solo",
+                    txtStatus.setText(T("Servidor travado: reiniciando sozinho",
                             "Hung server: restarting alone"));
-                    log("Puerto abierto sin HTTP 200 en 60s: servidor colgado,"
-                            + " reinicio solo (equivale a Reiniciar).");
-                    snack(T("Servidor colgado, reiniciando", "Hung server, restarting"));
+                    log("Porta aberta sem HTTP 200 em 60s: servidor travado,"
+                            + " reinicio sozinho (equivale a Reiniciar).");
+                    snack(T("Servidor travado, reiniciando", "Hung server, restarting"));
                     restartServer();
                 } else {
-                    log("Chat sin HTTP 200 en 60s: no abro (evita blanco)."
-                            + " Reintento automatico.");
-                    startupFailed(T("Sin respuesta del servidor. Reintentando...",
+                    log("Chat sem HTTP 200 em 60s: não abro (evita tela branca)."
+                            + " Nova tentativa automática.");
+                    startupFailed(T("Sem resposta do servidor. Tentando novamente...",
                             "No answer from the server. Retrying..."));
                 }
             });
@@ -3367,26 +3367,26 @@ public class MainActivity extends AppCompatActivity {
         return getSharedPreferences("app", MODE_PRIVATE).getBoolean("onboarding_done", false);
     }
 
-    /** Idioma: automatico (idioma del movil) salvo override manual ES/EN. */
+    /** Idioma: portugues por padrao; ingles solo si el movil o el override es ingles. */
     private boolean useEn() {
         String l = getSharedPreferences("app", MODE_PRIVATE).getString("lang", "auto");
-        if ("es".equals(l)) return false;
         if ("en".equals(l)) return true;
+        if ("pt".equals(l) || "es".equals(l)) return false;
         String dl = java.util.Locale.getDefault().getLanguage();
-        return dl == null || !dl.startsWith("es");
+        return dl != null && dl.startsWith("en");
     }
     private String T(String es, String en) { return useEn() ? en : es; }
     private void toggleLang() {
         boolean nowEn = !useEn();
-        getSharedPreferences("app", MODE_PRIVATE).edit().putString("lang", nowEn ? "en" : "es").apply();
+        getSharedPreferences("app", MODE_PRIVATE).edit().putString("lang", nowEn ? "en" : "pt").apply();
         android.widget.TextView l = findViewById(R.id.txtLog);
         String ls = (l == null) ? "" : l.getText().toString();
-        snack(nowEn ? "Language: English" : "Idioma: espaol");
+        snack(nowEn ? "Language: English" : "Idioma: português");
         applyLang();
         // No restaurar el texto inicial en el idioma viejo; lo demas se conserva.
-        String es0 = "Listo. Pulsa Iniciar y abrir.", en0 = "Ready. Press Start and open.";
+        String pt0 = "Pronto. Toque em Iniciar e abrir.", en0 = "Ready. Press Start and open.";
         android.widget.TextView l2 = findViewById(R.id.txtLog);
-        if (l2 != null && !ls.isEmpty() && !ls.equals(es0) && !ls.equals(en0)) l2.setText(ls);
+        if (l2 != null && !ls.isEmpty() && !ls.equals(pt0) && !ls.equals(en0)) l2.setText(ls);
         checkStatus(false);
     }
     /** Repinta todos los textos visibles de la app en el idioma actual. */
@@ -3394,20 +3394,20 @@ public class MainActivity extends AppCompatActivity {
         com.google.android.material.appbar.MaterialToolbar tb = findViewById(R.id.toolbar);
         if (tb != null && tb.getMenu() != null) {
             if (tb.getMenu().findItem(R.id.action_lang) != null)
-                tb.getMenu().findItem(R.id.action_lang).setTitle("ES/EN");
+                tb.getMenu().findItem(R.id.action_lang).setTitle("PT/EN");
             if (tb.getMenu().findItem(R.id.action_controls) != null)
                 tb.getMenu().findItem(R.id.action_controls).setTitle(T("Controles", "Controls"));
         }
-        setLangText(R.id.btnStart, T("Iniciar y abrir", "Start and open"));
+        setLangText(R.id.btnStart, T("Iniciar e abrir", "Start and open"));
         setLangText(R.id.btnOpen, T("Abrir chat", "Open chat"));
         setLangText(R.id.btnRestart, T("Reiniciar", "Restart"));
-        setLangText(R.id.btnStop, T("Detener", "Stop"));
+        setLangText(R.id.btnStop, T("Parar", "Stop"));
         setLangText(R.id.btnCopy, T("Copiar", "Copy"));
-        setLangText(R.id.btnClear, T("Limpiar", "Clear"));
+        setLangText(R.id.btnClear, T("Limpar", "Clear"));
         setLangText(R.id.logTitle, T("Registro", "Log"));
-        setLangText(R.id.txtLog, T("Listo. Pulsa Iniciar y abrir.", "Ready. Press Start and open."));
+        setLangText(R.id.txtLog, T("Pronto. Toque em Iniciar e abrir.", "Ready. Press Start and open."));
         setLangText(R.id.txtStatus, T("Servidor ?", "Server ?"));
-        setLangText(R.id.splashRetry, T("Reintentar", "Retry"));
+        setLangText(R.id.splashRetry, T("Tentar novamente", "Retry"));
         styleSplashTitle();
         setLangText(R.id.splashTagline, T("Agente local · Warp Guard", "Local agent · Warp Guard"));
         setLangText(R.id.splashFooter, T("Baseado em OpenCode · MIT", "Based on OpenCode · MIT"));
@@ -3466,9 +3466,9 @@ public class MainActivity extends AppCompatActivity {
         }
         androidx.appcompat.app.AlertDialog dlg =
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle(T("Novedades de OpenCode ", "What's new in OpenCode ") + version)
+                        .setTitle(T("Novidades do YsyCode ", "What's new in OpenCode ") + version)
                         .setMessage(msg.toString())
-                        .setPositiveButton(T("Entendido", "Got it"),
+                        .setPositiveButton(T("Entendi", "Got it"),
                                 (d, w) -> maybeAskWarp())
                         .show();
         if (dlg != null) p.edit().putInt("last_version_code", now).apply();
@@ -3508,18 +3508,18 @@ public class MainActivity extends AppCompatActivity {
 
         p.edit().putBoolean("warp_asked", true).apply();
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(T("WARP en OpenCode", "WARP in OpenCode"))
+                .setTitle(T("WARP no YsyCode", "WARP in YsyCode"))
                 .setMessage(T(
-                        "El trfico de opencode.ai puede salir por WARP (Cloudflare), "
-                                + "lo que cambia la IP de salida del agente. Solo se "
-                                + "activa mientras el servidor est encendido.\n\n"
-                                + "Quieres activarlo?",
+                        "O tráfego de opencode.ai pode sair pelo WARP (Cloudflare), "
+                                + "o que muda o IP de saída do agente. Só é "
+                                + "ativado enquanto o servidor está ligado.\n\n"
+                                + "Quer ativar?",
                         "opencode.ai traffic can go out through WARP (Cloudflare), which "
                                 + "changes the agent's exit IP. It only runs while the "
                                 + "server is on.\n\n"
                                 + "Enable it?"))
                 .setCancelable(false)
-                .setPositiveButton(T("Activar", "Enable"), (d, w) -> {
+                .setPositiveButton(T("Ativar", "Enable"), (d, w) -> {
                     WarpClient.setEnabled(this, true);
                     // El servidor puede seguir arrancando: si aun no esta
                     // abierto, el servicio levantara WARP al terminar.
@@ -3528,17 +3528,17 @@ public class MainActivity extends AppCompatActivity {
                         runOnUiThread(() -> {
                             serverOpen = open;
                             if (open) {
-                                toastWarp(T("Activando WARP propio",
+                                toastWarp(T("Ativando WARP próprio",
                                         "Enabling built-in WARP"));
                                 maybeStartWarp();
                             } else {
-                                toastWarp(T("WARP se activar al arrancar el servidor.",
+                                toastWarp(T("O WARP será ativado ao iniciar o servidor.",
                                         "WARP will start with the server."));
                             }
                         });
                     }, "warp-ask-check").start();
                 })
-                .setNegativeButton(T("Ahora no", "Not now"), null)
+                .setNegativeButton(T("Agora não", "Not now"), null)
                 .show();
     }
 
@@ -3558,9 +3558,9 @@ public class MainActivity extends AppCompatActivity {
                     if (splashToolboxHint != null) {
                         splashToolboxHint.setVisibility(View.VISIBLE);
                         splashToolboxHint.setText(T(
-                                "Este proceso solo ocurre la primera vez.\n"
-                                        + "Las siguientes aperturas sern instantneas.\n"
-                                        + "Puedes usar el telfono mientras tanto; no cierres la app.",
+                                "Este processo só acontece na primeira vez.\n"
+                                        + "As próximas aberturas serão instantâneas.\n"
+                                        + "Você pode usar o celular enquanto isso; não feche o app.",
                                 "This process only happens the first time.\n"
                                         + "Subsequent opens will be instant.\n"
                                         + "You can use the phone in the meantime; don't close the app."));
@@ -3582,8 +3582,8 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 setBusy(false);
                 if (txtStatus != null)
-                    txtStatus.setText(T("Instalando herramientas...", "Installing tools..."));
-                setSplashStatus(T("Instalando herramientas...", "Installing tools..."));
+                    txtStatus.setText(T("Instalando ferramentas...", "Installing tools..."));
+                setSplashStatus(T("Instalando ferramentas...", "Installing tools..."));
             });
             return;
         }
@@ -3593,14 +3593,14 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 setBusy(false);
                 setDot(open);
-                txtStatus.setText(open ? T("Servidor abierto", "Server open") : T("Servidor cerrado", "Server closed"));
+                txtStatus.setText(open ? T("Servidor aberto", "Server open") : T("Servidor fechado", "Server closed"));
                 serverOpen = open;
                 refreshActionButtons();
                 if (open) maybeStartWarp();
                 if (verbose) {
                     log(open ? "OK: puerto " + PORT + " abierto"
                             : "Puerto " + PORT + " cerrado. Pulsa Iniciar o usa el boton Termux.");
-                    snack(open ? T("Servidor abierto", "Server open") : T("Servidor cerrado", "Server closed"));
+                    snack(open ? T("Servidor aberto", "Server open") : T("Servidor fechado", "Server closed"));
                 }
                 // Solo calienta la pagina si responde de verdad (si no, el error
                 // dejaba blanco y getUrl ya no nulo impedia reintentar).
@@ -3774,7 +3774,7 @@ public class MainActivity extends AppCompatActivity {
             try {
                 notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS);
             } catch (Exception e) {
-                log("Avisos: concede notificaciones a mano o el viga no podr avisar.");
+                log("Avisos: conceda notificações manualmente ou o watchdog não poderá avisar.");
             }
         }
     }
@@ -3822,10 +3822,10 @@ public class MainActivity extends AppCompatActivity {
             if (!checked) {
                 WarpClient.stopAsync(this::warpDone);
             } else if (serverOpen) {
-                toastWarp(T("Activando WARP propio", "Enabling built-in WARP"));
+                toastWarp(T("Ativando WARP próprio", "Enabling built-in WARP"));
                 WarpClient.startAsync(this, this::warpDone);
             } else {
-                toastWarp(T("WARP se activará al arrancar el servidor.",
+                toastWarp(T("O WARP será ativado ao iniciar o servidor.",
                         "WARP will start with the server."));
             }
             refreshControlsSheet(content);
@@ -3834,9 +3834,9 @@ public class MainActivity extends AppCompatActivity {
         swGuard.setOnCheckedChangeListener((btn, checked) -> {
             WarpGuard.setEnabled(this, checked);
             toastWarp(checked
-                    ? T("WarpGuard activado: rota WARP y reanuda si se agota el límite free",
+                    ? T("WarpGuard ativado: troca o WARP e retoma quando o limite free acabar",
                             "WarpGuard enabled: rotates WARP and resumes on the free limit")
-                    : T("WarpGuard desactivado", "WarpGuard disabled"));
+                    : T("WarpGuard desativado", "WarpGuard disabled"));
             refreshControlsSheet(content);
             pushYsyStatus();
         });
@@ -3844,7 +3844,7 @@ public class MainActivity extends AppCompatActivity {
             AutoJb.setEnabled(this, checked);
             AutoJb.apply(this);
             if (checked && AutoJb.prompt(this).trim().isEmpty()) {
-                toastWarp(T("Auto JB ligado sin prompt: nada será inyectado. Edita el prompt.",
+                toastWarp(T("Auto JB ligado sem prompt: nada será injetado. Edite o prompt.",
                         "Auto JB on with an empty prompt: nothing will be injected. Edit the prompt."));
             }
             refreshControlsSheet(content);
@@ -3865,22 +3865,22 @@ public class MainActivity extends AppCompatActivity {
         });
         content.findViewById(R.id.btnWarpIp).setOnClickListener(v -> {
             if (!serverOpen || !WarpClient.enabled(this)) {
-                toastWarp(T("Arranca el servidor y activa WARP para cambiar la IP.",
+                toastWarp(T("Inicie o servidor e ative o WARP para trocar o IP.",
                         "Start the server and enable WARP before changing the IP."));
                 return;
             }
             if (WarpClient.busy()) {
-                toastWarp(T("WARP está ocupado; espera un momento.",
+                toastWarp(T("WARP está ocupado; espere um momento.",
                         "WARP is busy; wait a moment."));
                 return;
             }
             if (!WarpClient.running()) {
-                toastWarp(T("WARP todavía no está activo.",
+                toastWarp(T("O WARP ainda não está ativo.",
                         "WARP is not active yet."));
                 return;
             }
             WarpClient.setEnabled(this, true);
-            toastWarp(T("Cambiando la IP de WARP", "Changing WARP IP"));
+            toastWarp(T("Trocando o IP do WARP", "Changing WARP IP"));
             WarpClient.rotateAsync(this, this::warpDone);
             dialog.dismiss();
             pushYsyStatus();
@@ -3927,9 +3927,9 @@ public class MainActivity extends AppCompatActivity {
 
         TextView summary = root.findViewById(R.id.ysySummary);
         if (summary != null) {
-            String s = server ? T("Servidor activo", "Server running")
+            String s = server ? T("Servidor ativo", "Server running")
                     : T("Servidor parado", "Server stopped");
-            s += " · " + (warp ? T("WARP activado", "WARP on") : T("WARP desactivado", "WARP off"));
+            s += " · " + (warp ? T("WARP ativado", "WARP on") : T("WARP desativado", "WARP off"));
             if (guard) s += " · WarpGuard";
             if (jbActive) s += " · Auto JB";
             summary.setText(s);
@@ -3937,17 +3937,17 @@ public class MainActivity extends AppCompatActivity {
         tintDot(root.findViewById(R.id.dotServer),
                 Color.parseColor(server ? "#4ADE80" : "#F87171"));
         TextView txtServer = root.findViewById(R.id.txtServerState);
-        if (txtServer != null) txtServer.setText(server ? T("Activo", "Running") : T("Parado", "Stopped"));
+        if (txtServer != null) txtServer.setText(server ? T("Ativo", "Running") : T("Parado", "Stopped"));
 
         tintDot(root.findViewById(R.id.dotWarp),
                 Color.parseColor(warp ? "#5EEAD4" : "#64748B"));
         TextView txtWarp = root.findViewById(R.id.txtWarpState);
-        if (txtWarp != null) txtWarp.setText(warp ? T("Activado", "On") : T("Desactivado", "Off"));
+        if (txtWarp != null) txtWarp.setText(warp ? T("Ativado", "On") : T("Desativado", "Off"));
 
         tintDot(root.findViewById(R.id.dotGuard),
                 Color.parseColor(guard ? "#5EEAD4" : "#64748B"));
         TextView txtGuard = root.findViewById(R.id.txtGuardState);
-        if (txtGuard != null) txtGuard.setText(guard ? T("Activado", "On") : T("Desactivado", "Off"));
+        if (txtGuard != null) txtGuard.setText(guard ? T("Ativado", "On") : T("Desativado", "Off"));
 
         MaterialSwitch swWarp = root.findViewById(R.id.swWarp);
         if (swWarp != null && swWarp.isChecked() != warp) swWarp.setChecked(warp);
@@ -3964,14 +3964,14 @@ public class MainActivity extends AppCompatActivity {
             int normalCol = Color.parseColor(ysyNight ? "#8FA0AD" : "#52615D");
             int errCol = Color.parseColor(ysyNight ? "#F87171" : "#B3261E");
             if (!jbOn) {
-                txtAutoJb.setText(T("Desactivado — sin prompt activo", "Off — no active prompt"));
+                txtAutoJb.setText(T("Desativado — sem prompt ativo", "Off — no active prompt"));
                 txtAutoJb.setTextColor(normalCol);
             } else if (jbPrompt.isEmpty()) {
-                txtAutoJb.setText(T("Activado — prompt vacío (no se inyecta nada)",
+                txtAutoJb.setText(T("Ativado — prompt vazio (nada é injetado)",
                         "On — empty prompt (nothing injected)"));
                 txtAutoJb.setTextColor(errCol);
             } else {
-                txtAutoJb.setText(T("Activado — prompt activo (", "On — active prompt (")
+                txtAutoJb.setText(T("Ativado — prompt ativo (", "On — active prompt (")
                         + jbPrompt.length() + T(" caracteres)", " chars)"));
                 txtAutoJb.setTextColor(normalCol);
             }
@@ -3984,9 +3984,9 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 btnApp.setVisibility(View.VISIBLE);
                 btnApp.setText(appUpdatePending
-                        ? T("Nueva versión de la app ", "New app version ") + appUpdTag
-                                + T(" — Descargar", " — Download")
-                        : T("Buscar actualización de la app", "Check app update"));
+                        ? T("Nova versão do app ", "New app version ") + appUpdTag
+                                + T(" — Baixar", " — Download")
+                        : T("Buscar atualização do app", "Check app update"));
             }
         }
         MaterialButton btnPanel = root.findViewById(R.id.btnControlsPanel);
@@ -4026,14 +4026,14 @@ public class MainActivity extends AppCompatActivity {
             presetPrompts.clear();
             JSONArray arr = AutoJb.presets(this);
             if (arr.length() == 0) {
-                presetNames.add(T("(sin definiciones)", "(no presets)"));
+                presetNames.add(T("(sem predefinições)", "(no presets)"));
                 presetPrompts.add(null);
                 adapter.notifyDataSetChanged();
                 spin.setEnabled(false);
                 btnDelete.setEnabled(false);
                 return;
             }
-            presetNames.add(T("Elegir definición…", "Choose preset…"));
+            presetNames.add(T("Escolher predefinição…", "Choose preset…"));
             presetPrompts.add(null);
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
@@ -4086,12 +4086,12 @@ public class MainActivity extends AppCompatActivity {
         btnSavePreset.setOnClickListener(v -> {
             final String p = edt.getText().toString();
             if (p.trim().isEmpty()) {
-                toastWarp(T("Escribe el prompt antes de guardar.",
+                toastWarp(T("Escreva o prompt antes de salvar.",
                         "Write the prompt before saving."));
                 return;
             }
             final EditText nameIn = new EditText(this);
-            nameIn.setHint(T("Nombre de la definición", "Preset name"));
+            nameIn.setHint(T("Nome da predefinição", "Preset name"));
             nameIn.setSingleLine(true);
             nameIn.setTextColor(attrColor(com.google.android.material.R.attr.colorOnSurface));
             int pad = dp(20);
@@ -4101,14 +4101,14 @@ public class MainActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(T("Guardar definición", "Save preset"))
+                    .setTitle(T("Salvar predefinição", "Save preset"))
                     .setView(wrap)
-                    .setPositiveButton(T("Guardar", "Save"), (d, w) -> {
+                    .setPositiveButton(T("Salvar", "Save"), (d, w) -> {
                         String name = nameIn.getText().toString().trim();
                         if (name.isEmpty()) return;
                         AutoJb.savePreset(this, name, p);
                         reloadPresets[0].run();
-                        toastWarp(T("Definición guardada", "Preset saved"));
+                        toastWarp(T("Predefinição salva", "Preset saved"));
                     })
                     .setNegativeButton(T("Cancelar", "Cancel"), null)
                     .show();
@@ -4118,14 +4118,14 @@ public class MainActivity extends AppCompatActivity {
             int pos = spin.getSelectedItemPosition();
             if (pos <= 0 || pos >= presetNames.size() || pos >= presetPrompts.size()
                     || presetPrompts.get(pos) == null) {
-                toastWarp(T("Elige una definición para eliminar",
+                toastWarp(T("Escolha uma predefinição para excluir",
                         "Choose a preset to delete"));
                 return;
             }
             String name = presetNames.get(pos);
             AutoJb.deletePreset(this, name);
             reloadPresets[0].run();
-            toastWarp(T("Definición eliminada: ", "Preset deleted: ") + name);
+            toastWarp(T("Predefinição excluída: ", "Preset deleted: ") + name);
         });
 
         btnCancel.setOnClickListener(v -> {
@@ -4140,12 +4140,12 @@ public class MainActivity extends AppCompatActivity {
             AutoJb.apply(this);
             pushYsyStatus();
             if (on && p.trim().isEmpty()) {
-                toastWarp(T("Auto JB activado sin prompt: no se inyecta nada.",
+                toastWarp(T("Auto JB ativado sem prompt: nada será injetado.",
                         "Auto JB on with an empty prompt: nothing will be injected."));
             } else if (on) {
-                toastWarp(T("Auto JB activo en AGENTS.md", "Auto JB active in AGENTS.md"));
+                toastWarp(T("Auto JB ativo no AGENTS.md", "Auto JB active in AGENTS.md"));
             } else {
-                toastWarp(T("Auto JB desactivado: bloque eliminado",
+                toastWarp(T("Auto JB desativado: bloco removido",
                         "Auto JB off: block removed"));
             }
             dialog.dismiss();
@@ -4176,29 +4176,29 @@ public class MainActivity extends AppCompatActivity {
             showOptionsDialog();
         };
         addOptionRow(root,
-                T("Arrancar al encender", "Start on boot"),
-                T("Al encender el mvil arranca el servidor solo, sin abrir la app."
-                        + " Apagado no gasta nada; encendido gasta lo mismo que tener el chat abierto.",
+                T("Iniciar ao ligar", "Start on boot"),
+                T("Ao ligar o celular, o servidor inicia sozinho sem abrir o app."
+                        + " Desligado não gasta nada; ligado gasta o mesmo que ter o chat aberto.",
                         "On phone boot, starts the server alone without opening the app."
                         + " Off costs nothing; on costs the same as having the chat open."),
-                ServerWatch.bootOn(this) ? T("S", "ON") : T("NO", "OFF"),
+                ServerWatch.bootOn(this) ? T("SIM", "ON") : T("NÃO", "OFF"),
                 () -> {
                     boolean now = !ServerWatch.bootOn(this);
                     getSharedPreferences("app", MODE_PRIVATE).edit()
                             .putBoolean(ServerWatch.PREF_BOOT, now).apply();
-                    snack(now ? T("Arranque activado", "Boot start enabled")
-                            : T("Arranque desactivado", "Boot start disabled"));
+                    snack(now ? T("Início automático ativado", "Boot start enabled")
+                            : T("Início automático desativado", "Boot start disabled"));
                     refresh.run();
                 });
         String wm = ServerWatch.wdMode(this);
         addOptionRow(root,
-                T("Viga del servidor", "Server watchdog"),
-                T("Mira cada X minutos si el servidor responde. Avisar: te notifica si cay."
-                        + " Rearrancar: lo levanta solo. Apagado no hace nada.",
+                T("Watchdog do servidor", "Server watchdog"),
+                T("Verifica a cada X minutos se o servidor responde. Avisar: notifica se cair."
+                        + " Reiniciar: levanta sozinho. Desligado não faz nada.",
                         "Checks every X minutes whether the server answers. Notify: tells you if it died."
                         + " Restart: brings it back up alone. Off does nothing."),
                 "off".equals(wm) ? T("OFF", "OFF")
-                        : "notify".equals(wm) ? T("Avisar", "Notify") : T("Rearrancar", "Restart"),
+                        : "notify".equals(wm) ? T("Avisar", "Notify") : T("Reiniciar", "Restart"),
                 () -> {
                     String cur = ServerWatch.wdMode(this);
                     String next = "off".equals(cur) ? "notify"
@@ -4207,14 +4207,14 @@ public class MainActivity extends AppCompatActivity {
                             .putString(ServerWatch.PREF_WD_MODE, next).apply();
                     ServerWatch.arm(this);
                     if (!"off".equals(next)) ensureNotifPerm();
-                    snack(T("Viga: ", "Watchdog: ") + next);
+                    snack(T("Watchdog: ", "Watchdog: ") + next);
                     refresh.run();
                 });
         addOptionRow(root,
-                T("Intervalo del viga", "Watchdog interval"),
-                T("Cada cunto mira el viga. Usa la alarma inexacta del sistema (barata);"
-                        + " en sueo profundo puede tardar ms. Parar el servidor a mano lo pausa"
-                        + " hasta el prximo arranque.",
+                T("Intervalo do watchdog", "Watchdog interval"),
+                T("De quanto em quanto tempo o watchdog verifica. Usa o alarme inexato do sistema (barato);"
+                        + " em sono profundo pode atrasar. Parar o servidor manualmente o pausa"
+                        + " até a próxima inicialização.",
                         "How often the watchdog checks. Uses the system's inexact alarm (cheap);"
                         + " in deep sleep it may lag. Stopping the server by hand pauses it"
                         + " until the next start."),
@@ -4230,27 +4230,27 @@ public class MainActivity extends AppCompatActivity {
                 });
         addOptionRow(root,
                 T("Root (su)", "Root (su)"),
-                T("Si el movil tiene root, el agente puede ejecutar comandos con su"
-                        + " (Magisk/KernelSU piden permiso). Apagado no pide nada."
-                        + " Si no aparece el aviso, pulsa Conceder.",
+                T("Se o celular tiver root, o agente pode executar comandos com su"
+                        + " (Magisk/KernelSU pedem permissão). Desligado não pede nada."
+                        + " Se o aviso não aparecer, toque em Conceder.",
                         "If the phone is rooted, the agent can run commands via su"
                                 + " (Magisk/KernelSU ask). Off never prompts."
                                 + " If no prompt appears, tap Grant."),
-                "no".equals(RootShell.state(this)) ? T("Sin su", "No su")
+                "no".equals(RootShell.state(this)) ? T("Sem su", "No su")
                         : !RootShell.enabled(this) ? T("OFF", "OFF")
-                        : "on".equals(RootShell.state(this)) ? T("Si", "ON")
+                        : "on".equals(RootShell.state(this)) ? T("Sim", "ON")
                         : "denied".equals(RootShell.state(this)) ? T("Conceder", "Grant")
                         : T("Pedir", "Ask"),
                 () -> {
                     if (!RootShell.available()) {
-                        snack(T("Este movil no tiene su", "This phone has no su"));
+                        snack(T("Este celular não tem su", "This phone has no su"));
                         return;
                     }
                     String st = RootShell.state(this);
                     boolean on = RootShell.enabled(this);
                     if (on && "on".equals(st)) {
                         RootShell.setEnabled(this, false);
-                        snack(T("Root desactivado", "Root disabled"));
+                        snack(T("Root desativado", "Root disabled"));
                         refresh.run();
                         return;
                     }
@@ -4259,7 +4259,7 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     if (!on) RootShell.setEnabled(this, true);
-                    snack(T("Pidiendo root...", "Asking for root..."));
+                    snack(T("Pedindo root...", "Asking for root..."));
                     new Thread(() -> {
                         boolean ok = RootShell.request(this);
                         if (ok) LocalRuntime.ensureSdcardMount(this);
@@ -4271,26 +4271,26 @@ public class MainActivity extends AppCompatActivity {
                                 // Magisk 31+ ya no muestra el dialogo reactivo.
                                 showRootGrantHelp();
                             } else {
-                                snack(T("Root denegado", "Root denied"));
+                                snack(T("Root negado", "Root denied"));
                                 refresh.run();
                             }
                         });
                     }, "su-request").start();
                 });
         addOptionRow(root,
-                T("Motor del servidor", "Server engine"),
-                T("Nativo: el servidor corre sin proot, mas rapido. Los comandos que"
-                        + " necesitan pkg/apt se ejecutan solos dentro de proot."
-                        + " Si el nativo no arranca, vuelve a proot automaticamente.",
+                T("Motor do servidor", "Server engine"),
+                T("Nativo: o servidor roda sem proot, mais rápido. Os comandos que"
+                        + " precisam de pkg/apt rodam sozinhos dentro do proot."
+                        + " Se o nativo não iniciar, volta para o proot automaticamente.",
                         "Native: the server runs without proot, faster. Commands that"
                         + " need pkg/apt run inside proot automatically."
                         + " If native does not start, it falls back to proot."),
-                !LocalRuntime.nativeAvailable(this) ? T("Solo proot", "proot only")
+                !LocalRuntime.nativeAvailable(this) ? T("Somente proot", "proot only")
                         : LocalRuntime.nativeEnabled(this) ? T("Nativo", "Native")
                         : T("proot", "proot"),
                 () -> {
                     if (!LocalRuntime.nativeAvailable(this)) {
-                        snack(T("Esta instalacion no trae el runtime nativo",
+                        snack(T("Esta instalação não traz o runtime nativo",
                                 "This install has no native runtime"));
                         return;
                     }
@@ -4302,23 +4302,23 @@ public class MainActivity extends AppCompatActivity {
                     restartServer();
                 });
         addOptionRow(root,
-                T("Bloqueo de app", "App lock"),
-                T("Pide el desbloqueo del mvil (PIN, patrn, huella) una vez al entrar al chat."
-                        + " Apagado por defecto; si tu mvil no tiene bloqueo, te manda a crearlo.",
+                T("Bloqueio do app", "App lock"),
+                T("Pede o desbloqueio do celular (PIN, padrão, digital) uma vez ao entrar no chat."
+                        + " Desligado por padrão; se o celular não tiver bloqueio, leva para criar um.",
                         "Asks for the phone unlock (PIN, pattern, fingerprint) once when opening the chat."
                         + " Off by default; if your phone has no lock, it sends you to create one."),
-                lockOn() ? T("S", "ON") : T("NO", "OFF"),
+                lockOn() ? T("SIM", "ON") : T("NÃO", "OFF"),
                 () -> {
                     if (!lockOn()) {
                         android.app.KeyguardManager km = (android.app.KeyguardManager)
                                 getSystemService(Context.KEYGUARD_SERVICE);
                         if (km == null || !km.isDeviceSecure()) {
-                            snack(T("Tu mvil no tiene bloqueo: cralo primero",
+                            snack(T("Seu celular não tem bloqueio: crie um primeiro",
                                     "Your phone has no lock: create one first"));
                             try {
                                 startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
                             } catch (Exception e) {
-                                log("Abre manual: Ajustes > Seguridad > Bloqueo de pantalla.");
+                                log("Abra manualmente: Ajustes > Segurança > Bloqueio de tela.");
                             }
                             return;
                         }
@@ -4327,14 +4327,14 @@ public class MainActivity extends AppCompatActivity {
                     getSharedPreferences("app", MODE_PRIVATE).edit()
                             .putBoolean("app_lock", now).apply();
                     if (!now) unlockedRun = false;
-                    snack(now ? T("Bloqueo activado", "Lock enabled")
-                            : T("Bloqueo desactivado", "Lock disabled"));
+                    snack(now ? T("Bloqueio ativado", "Lock enabled")
+                            : T("Bloqueio desativado", "Lock disabled"));
                     refresh.run();
                 });
         dlg[0] = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(T("Opciones", "Options"))
+                .setTitle(T("Opções", "Options"))
                 .setView(scroll)
-                .setNegativeButton(T("Cerrar", "Close"), null)
+                .setNegativeButton(T("Fechar", "Close"), null)
                 .show();
         optionsDialog = dlg[0];
         dlg[0].setOnDismissListener(d -> {
@@ -4353,31 +4353,31 @@ public class MainActivity extends AppCompatActivity {
         boolean legacy = RootShell.magiskLegacy(this);
         boolean magisk = RootShell.magiskVersion(this) > 0;
         String msg = legacy
-                ? T("Magisk deberia mostrar un aviso al pedir root.\n\n"
-                        + "Si no aparece, abre Superuser y activa OpenCode en la lista.\n"
-                        + "Ahora te llevo a Superuser. Al volver, la app comprobara el permiso sola.",
+                ? T("O Magisk deveria mostrar um aviso ao pedir root.\n\n"
+                        + "Se não aparecer, abra o Superuser e ative o YsyCode na lista.\n"
+                        + "Agora vou levar você ao Superuser. Ao voltar, o app verifica a permissão sozinho.",
                         "Magisk should show a prompt when root is requested.\n\n"
                         + "If it does not appear, open Superuser and enable OpenCode in the list.\n"
                         + "I will take you to Superuser. When you come back, the app will check by itself.")
                 : magisk
-                ? T("Magisk 31.1 y posteriores ya no preguntan al abrir una app.\n\n"
-                        + "1. Pulsa el boton + (Grant Superuser), abajo a la derecha.\n"
-                        + "2. Elige OpenCode en la lista.\n"
-                        + "3. Vuelve aqui: la app comprobara el permiso sola.",
+                ? T("Magisk 31.1 e posteriores não perguntam mais ao abrir um app.\n\n"
+                        + "1. Toque no botão + (Grant Superuser), embaixo à direita.\n"
+                        + "2. Escolha YsyCode na lista.\n"
+                        + "3. Volte aqui: o app verifica a permissão sozinho.",
                         "Magisk 31.1 and later no longer prompt when an app opens.\n\n"
                         + "1. Tap the + button (Grant Superuser) at the bottom right.\n"
                         + "2. Pick OpenCode from the list.\n"
                         + "3. Come back here: the app will check the permission by itself.")
-                : T("Tu gestor de root deberia preguntar al pedir root.\n\n"
-                        + "Si no aparece, abre el gestor y concede OpenCode a mano.\n"
-                        + "Ahora te llevo alli. Al volver, la app comprobara el permiso sola.",
+                : T("Seu gerenciador de root deveria perguntar ao pedir root.\n\n"
+                        + "Se não aparecer, abra o gerenciador e conceda ao YsyCode manualmente.\n"
+                        + "Agora vou levar você até lá. Ao voltar, o app verifica a permissão sozinho.",
                         "Your root manager should prompt when root is requested.\n\n"
                         + "If it does not appear, open the manager and grant OpenCode manually.\n"
                         + "I will take you there. When you come back, the app will check by itself.");
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(T("Conceder root", "Grant root"))
                 .setMessage(msg)
-                .setPositiveButton(T("Abrir gestor", "Open manager"), (d, w) -> {
+                .setPositiveButton(T("Abrir gerenciador", "Open manager"), (d, w) -> {
                     p.edit().putBoolean("root_grant_help", true).apply();
                     openRootManager();
                 })
@@ -4389,17 +4389,17 @@ public class MainActivity extends AppCompatActivity {
      *  reintento armado. */
     private void openRootManager() {
         if (!RootShell.openManager(this)) {
-            snack(T("Abre tu gestor de root y concede root a OpenCode",
+            snack(T("Abra seu gerenciador de root e conceda root ao YsyCode",
                     "Open your root manager and grant root to OpenCode"));
             return;
         }
         rootGrantPending = true;
         if (RootShell.magiskLegacy(this)) {
-            snack(T("Activa OpenCode en Superuser", "Enable OpenCode in Superuser"));
+            snack(T("Ative o YsyCode no Superuser", "Enable OpenCode in Superuser"));
         } else if (RootShell.magiskVersion(this) > 0) {
-            snack(T("En Magisk: + y elige OpenCode", "In Magisk: + and pick OpenCode"));
+            snack(T("No Magisk: + e escolha YsyCode", "In Magisk: + and pick OpenCode"));
         } else {
-            snack(T("Concede OpenCode en el gestor", "Grant OpenCode in the manager"));
+            snack(T("Conceda ao YsyCode no gerenciador", "Grant OpenCode in the manager"));
         }
     }
 
@@ -4433,7 +4433,7 @@ public class MainActivity extends AppCompatActivity {
      *  navegador o sin red, lo deja en el portapapeles. Vale para cualquiera:
      *  no pide nada tecnico, y nunca manda claves (se tapan antes de salir). */
     private void reportProblem() {
-        snack(T("Armando reporte", "Building report"));
+        snack(T("Montando relatório", "Building report"));
         new Thread(() -> {
             String installed = queryHealthVersion();
             android.content.SharedPreferences p =
@@ -4492,10 +4492,10 @@ public class MainActivity extends AppCompatActivity {
                                 getSystemService(Context.CLIPBOARD_SERVICE);
                         cm.setPrimaryClip(ClipData.newPlainText("opencode-report",
                                 title + "\n\n" + body));
-                        snack(T("Sin navegador: reporte copiado, pgalo donde quieras",
+                        snack(T("Sem navegador: relatório copiado, cole onde quiser",
                                 "No browser: report copied, paste it anywhere"));
                     } catch (Exception e2) {
-                        snack(T("No se pudo abrir ni copiar", "Could not open nor copy"));
+                        snack(T("Não foi possível abrir nem copiar", "Could not open nor copy"));
                     }
                 }
             });
@@ -4526,7 +4526,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:" + getPackageName())));
         } catch (Exception e) {
-            log("Abre manual: Ajustes > Apps > OpenCode Android > Todos los archivos.");
+            log("Abra manualmente: Ajustes > Apps > YsyCode > Todos os arquivos.");
         }
     }
     /** Punto rojo (falta) / verde (hecho). Solo estado: sin botones. */
@@ -4562,11 +4562,11 @@ public class MainActivity extends AppCompatActivity {
                                 "opencode-log", txtLog.getText().toString()));
                         snack(T("Registro copiado", "Log copied"));
                     } catch (Exception e) {
-                        snack(T("No se pudo copiar", "Could not copy"));
+                        snack(T("Não foi possível copiar", "Could not copy"));
                     }
                 })
-                .setNegativeButton(T("Limpiar", "Clear"), (d, w) -> txtLog.setText(""))
-                .setNeutralButton(T("Cerrar", "Close"), null)
+                .setNegativeButton(T("Limpar", "Clear"), (d, w) -> txtLog.setText(""))
+                .setNeutralButton(T("Fechar", "Close"), null)
                 .show();
     }
 
@@ -4754,7 +4754,7 @@ public class MainActivity extends AppCompatActivity {
             String message = pendingSplashSnack;
             pendingSplashSnack = null;
             // El aviso de pantalla completa caduca si ya se volvio al panel.
-            if (!(message.startsWith("Pantalla completa") && !fullscreen)) {
+            if (!(message.startsWith("Tela cheia") && !fullscreen)) {
                 new Handler(Looper.getMainLooper())
                         .postDelayed(() -> showStatusChip(message), 180);
             }
@@ -4865,8 +4865,8 @@ private void refreshUpdateBtn() {
             android.content.SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
             if (tag.equals(p.getString("appupd_notified", ""))) return;
             if (ServerWatch.notifyId(this, ServerWatch.NID_APP,
-                    T("Nueva versin de la app", "New app version"),
-                    T("Disponible ", "Available ") + tag + T(": abre la app para descargarla",
+                    T("Nova versão do app", "New app version"),
+                    T("Disponível ", "Available ") + tag + T(": abra o app para baixá-la",
                             ": open the app to download it"))) {
                 p.edit().putString("appupd_notified", tag).apply();
             } else {
@@ -4905,8 +4905,8 @@ private void refreshUpdateBtn() {
         if (notifDialogPending()) return;
         filesPermTried = true;
         filesAskPending = true;
-        log("Abro Ajustes: esta app necesita 'todos los archivos' para que el agente"
-                + " lea y escriba tus archivos. Activa el interruptor y vuelve.");
+        log("Abrindo Ajustes: o app precisa de 'todos os arquivos' para que o agente"
+                + " leia e escreva seus arquivos. Ative a opção e volte.");
         openAllFilesSettings();
     }
 
@@ -4942,7 +4942,7 @@ private void refreshUpdateBtn() {
             String[] rel = UpdateCheck.launcherRelease();
             if (rel == null) {
                 runOnUiThread(() -> {
-                    if (verbose) snack(T("No se pudo comprobar la actualizacion",
+                    if (verbose) snack(T("Não foi possível verificar a atualização",
                             "Could not check for updates"));
                 });
                 return;
@@ -4959,10 +4959,10 @@ private void refreshUpdateBtn() {
                 if (verbose) {
                     if (appUpdatePending) {
                         snack(T("App ", "App ") + appUpdTag
-                                + T(" disponible; toca la notificacion para instalarla",
+                                + T(" disponível; toque na notificação para instalá-la",
                                         " available; tap the notification to install it"));
                     } else {
-                        snack(T("No hay actualizaciones", "No updates available"));
+                        snack(T("Não há atualizações", "No updates available"));
                     }
                 }
             });
@@ -5003,7 +5003,7 @@ private void refreshAppUpdateBtn() {
                 android.app.DownloadManager.Request req =
                         new android.app.DownloadManager.Request(Uri.parse(url));
                 String name = "launcher-" + tag + ".apk";
-                req.setTitle("OpenCode Android " + tag);
+                req.setTitle("YsyCode " + tag);
                 req.setDescription(name);
                 req.setMimeType("application/vnd.android.package-archive");
                 req.setNotificationVisibility(
@@ -5031,8 +5031,8 @@ private void refreshAppUpdateBtn() {
                                                 == android.app.DownloadManager.STATUS_SUCCESSFUL) {
                                     installAppUpdate();
                                 } else {
-                                    log("Descarga de la app incompleta o fallida. Reintenta.");
-                                    snack(T("Fallo la descarga, reintenta",
+                                    log("Download do app incompleto ou falhou. Tente novamente.");
+                                    snack(T("Falha no download, tente novamente",
                                             "Download failed, retry"));
                                 }
                             }
@@ -5043,13 +5043,13 @@ private void refreshAppUpdateBtn() {
                             ContextCompat.RECEIVER_NOT_EXPORTED);
                 }
                 runOnUiThread(() -> {
-                    log("Descargando nueva versin " + tag + " ...");
-                    snack(T("Descargando nueva versin...", "Downloading new version..."));
+                    log("Baixando nova versão " + tag + " ...");
+                    snack(T("Baixando nova versão...", "Downloading new version..."));
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    log("Descarga de la app fall: " + e.getMessage());
-                    snack(T("Fallo la descarga, mira el registro",
+                    log("Falha no download do app: " + e.getMessage());
+                    snack(T("Falha no download, veja o registro",
                             "Download failed, check the log"));
                 });
             }
@@ -5087,9 +5087,9 @@ private void refreshAppUpdateBtn() {
     private void onRuntimeRestarted(String version) {
         runOnUiThread(() -> {
             try {
-                snack(T("OpenCode actualizado a ", "OpenCode updated to ")
+                snack(T("OpenCode atualizado para ", "OpenCode updated to ")
                         + (version == null ? "" : version)
-                        + T(". Recargando...", ". Reloading..."));
+                        + T(". Recarregando...", ". Reloading..."));
                 // El servidor acaba de arrancar: se espera a que responda
                 // antes de recargar, si no la pagina sale a medias.
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
@@ -5114,10 +5114,10 @@ private void refreshAppUpdateBtn() {
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + getPackageName())));
-                snack(T("Activa 'Instalar apps desconocidas' y vuelve",
+                snack(T("Ative 'Instalar apps desconhecidos' e volte",
                         "Enable 'Install unknown apps' and come back"));
             } catch (Exception e2) {
-                log("Abre manual: Ajustes > Apps > OpenCode Android > Instalar apps desconocidas.");
+                log("Abra manualmente: Ajustes > Apps > YsyCode > Instalar apps desconhecidos.");
             }
         }
     }
@@ -5133,11 +5133,11 @@ private void refreshAppUpdateBtn() {
             in.setDataAndType(uri, "application/vnd.android.package-archive");
             in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(in);
-            log("Instalador abierto: confirma Instalar.");
-            snack(T("Confirma la instalacin", "Confirm the install"));
+            log("Instalador aberto: confirme Instalar.");
+            snack(T("Confirme a instalação", "Confirm the install"));
         } catch (Exception e) {
-            log("No se pudo abrir el instalador: " + e.getMessage());
-            snack(T("Fallo el instalador, mira el registro", "Installer failed, check the log"));
+            log("Não foi possível abrir o instalador: " + e.getMessage());
+            snack(T("Falha no instalador, veja o registro", "Installer failed, check the log"));
         }
     }
 
@@ -5171,7 +5171,7 @@ private void refreshAppUpdateBtn() {
             }
             // En el arranque el splash sigue visible: no se tapa con el aviso.
             if (splashDone) {
-                snack(T("Pantalla completa: el botón Ysy abre los controles",
+                snack(T("Tela cheia: o botão Ysy abre os controles",
                         "Fullscreen: the Ysy button opens controls"));
             }
         }
@@ -5649,10 +5649,10 @@ private void refreshAppUpdateBtn() {
         File downloads = Environment.getExternalStoragePublicDirectory(
                 Environment.DIRECTORY_DOWNLOADS);
         if (shareDir().getAbsolutePath().startsWith(downloads.getAbsolutePath())) {
-            return T("Los archivos se copian a Descargas/opencode-shares",
+            return T("Os arquivos são copiados para Downloads/opencode-shares",
                     "Files are copied to Downloads/opencode-shares");
         }
-        return T("Los archivos se copian a la carpeta privada de la app (Android/data)",
+        return T("Os arquivos são copiados para a pasta privada do app (Android/data)",
                 "Files are copied to the app's private folder (Android/data)");
     }
 
@@ -5701,7 +5701,7 @@ private void refreshAppUpdateBtn() {
                     progress.setIndeterminate(true);
                     progress.setVisibility(View.GONE);
                     log("Progreso: timeout 30min, revisa Termux manual.");
-                    snack(T("Timeout de progreso", "Progress timeout"));
+                    snack(T("Tempo limite de progresso", "Progress timeout"));
                     return;
                 }
                 int[] st = readProgressStage();
@@ -5719,14 +5719,14 @@ private void refreshAppUpdateBtn() {
                                 int pct = (int) Math.min(100, Math.max(0, down * 100 / tot));
                                 if (pct / 10 != lastMbQ) {
                                     lastMbQ = pct / 10;
-                                    log("Progreso descarga " + down + "/" + tot + " MB (" + pct + "%)");
+                                    log("Progresso do download " + down + "/" + tot + " MB (" + pct + "%)");
                                 }
                                 lastStage = stage;
                                 progress.setIndeterminate(false);
                                 progress.setVisibility(View.VISIBLE);
                                 progress.setProgressCompat(pct, true);
                                 long s2 = elapsed / 1000;
-                                txtStatus.setText(T("Descargando: ", "Downloading: ") + down + "/" + tot + " MB (" + pct + "%)  "
+                                txtStatus.setText(T("Baixando: ", "Downloading: ") + down + "/" + tot + " MB (" + pct + "%)  "
                                         + String.format("%02d:%02d", s2 / 60, s2 % 60));
                                 progressHandler.postDelayed(this, 3000);
                                 return;
@@ -5754,15 +5754,15 @@ private void refreshAppUpdateBtn() {
                                         .putString("upd_installed", updInstalled)
                                         .putBoolean("upd_pending", false).apply();
                                 refreshUpdateBtn();
-                                log("Actualizacion instalada: reinicio el servidor para aplicarla.");
-                                snack(T("Actualizacion terminada, reiniciando",
+                                log("Atualização instalada: reinicio o servidor para aplicá-la.");
+                                snack(T("Atualização concluída, reiniciando",
                                         "Update finished, restarting"));
                                 finishUpdateFlow();
                             } else {
                                 // Fallo (o sin codigo): no reiniciar a ciegas con un
                                 // binario a medias; el boton sigue y se puede reintentar.
-                                log("Update termino con EXIT:" + ec + ": no reinicio, revisa Termux y vuelve a pulsar Actualizar.");
-                                snack(T("Termin con errores (EXIT:" + ec + "), no se reinicia: reintenta",
+                                log("Atualização terminou com EXIT:" + ec + ": não reinicio, verifique o Termux e toque em Atualizar novamente.");
+                                snack(T("Terminou com erros (EXIT:" + ec + "), não reinicia: tente novamente",
                                         "Finished with errors (EXIT:" + ec + "), not restarting: retry"));
                                 updating = false;
                                 progress.setIndeterminate(true);
@@ -5782,7 +5782,7 @@ private void refreshAppUpdateBtn() {
                         progress.setVisibility(View.VISIBLE);
                         progress.setProgressCompat(Math.min(100, Math.max(0, stage)), true);
                         long s = elapsed / 1000;
-                        txtStatus.setText(T("Actualizando: ", "Updating: ") + stage + "% " + text
+                        txtStatus.setText(T("Atualizando: ", "Updating: ") + stage + "% " + text
                                 + "  " + String.format("%02d:%02d", s / 60, s % 60));
                     } else {
                         // 100 anterior al toque: tratar como espera (el run
@@ -5790,7 +5790,7 @@ private void refreshAppUpdateBtn() {
                         progress.setIndeterminate(true);
                         progress.setVisibility(View.VISIBLE);
                         long s = elapsed / 1000;
-                        txtStatus.setText(T("Actualizando opencode ", "Updating opencode ")
+                        txtStatus.setText(T("Atualizando o OpenCode ", "Updating opencode ")
                                 + String.format("%02d:%02d", s / 60, s % 60));
                     }
                 } else {
@@ -5799,13 +5799,13 @@ private void refreshAppUpdateBtn() {
                     // spinner + tiempo siempre visibles; % cuando haya lectura.
                     progress.setIndeterminate(true);
                     progress.setVisibility(View.VISIBLE);
-                    txtStatus.setText(T("Actualizando opencode ", "Updating opencode ")
+                    txtStatus.setText(T("Atualizando o OpenCode ", "Updating opencode ")
                             + String.format("%02d:%02d", s / 60, s % 60));
                     // Sin marcador 16 min  instalador agotado (timeout 900):
                     // cerrar por verdad de version (reinicia y reevalua).
                     if (elapsed > 16 * 60 * 1000) {
-                        log("Actualizacion sin marcador 16min: reinicio y reevaluo por version.");
-                        snack(T("Revisando version instalada", "Checking installed version"));
+                        log("Atualização sem marcador por 16min: reinicio e reavalio pela versão.");
+                        snack(T("Verificando versão instalada", "Checking installed version"));
                         finishUpdateFlow();
                         return;
                     }
@@ -5967,13 +5967,13 @@ private void refreshAppUpdateBtn() {
             final String savedName = out.getName();
             final long size = out.length();
             runOnUiThread(() -> {
-                snack(T("Descargado: ", "Downloaded: ") + savedName
+                snack(T("Baixado: ", "Downloaded: ") + savedName
                         + T(" (", " (") + (size / 1024) + " KB)");
-                log("Descarga guardada: " + saved);
+                log("Download salvo: " + saved);
             });
         } catch (Exception e) {
-            Log.d("OpenCode", "no se pudo guardar la descarga: " + e);
-            runOnUiThread(() -> snack(T("No se pudo guardar el fichero",
+            Log.d("OpenCode", "não foi possível salvar o download: " + e);
+            runOnUiThread(() -> snack(T("Não foi possível salvar o arquivo",
                     "Could not save the file")));
         }
     }
@@ -5990,7 +5990,7 @@ private void refreshAppUpdateBtn() {
     private void startWebDownload(String url, String userAgent, String contentDisposition,
             String mimetype, long contentLength) {
         if (url == null || url.isEmpty()) {
-            snack(T("Descarga sin direccin", "Download without address"));
+            snack(T("Download sem endereço", "Download without address"));
             return;
         }
         try {
@@ -5999,7 +5999,7 @@ private void refreshAppUpdateBtn() {
             boolean local = "http".equalsIgnoreCase(scheme)
                     && ("127.0.0.1".equals(u.getHost()) || "localhost".equalsIgnoreCase(u.getHost()));
             if (!local && !"https".equalsIgnoreCase(scheme)) {
-                snack(T("Solo se admiten descargas http", "Only http downloads are supported"));
+                snack(T("Somente downloads http são aceitos", "Only http downloads are supported"));
                 return;
             }
             // El nombre del fichero: lo que dice la cabecera o, si no, la
@@ -6021,7 +6021,7 @@ private void refreshAppUpdateBtn() {
             android.app.DownloadManager.Request req =
                     new android.app.DownloadManager.Request(Uri.parse(full));
             req.setTitle(name);
-            req.setDescription(T("Descargando del agente", "Downloading from the agent"));
+            req.setDescription(T("Baixando do agente", "Downloading from the agent"));
             req.setNotificationVisibility(
                     android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             req.setMimeType(mimetype);
@@ -6033,18 +6033,18 @@ private void refreshAppUpdateBtn() {
             android.app.DownloadManager dm =
                     (android.app.DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             if (dm == null) {
-                snack(T("No hay servicio de descargas", "No download service available"));
+                snack(T("Não há serviço de download", "No download service available"));
                 return;
             }
             long id = dm.enqueue(req);
-            snack(T("Descargando ", "Downloading ") + name
+            snack(T("Baixando ", "Downloading ") + name
                     + T("", ""));
-            log("Descarga: " + name + " <- " + (local ? "servidor local" : "web"));
+            log("Download: " + name + " <- " + (local ? "servidor local" : "web"));
             // Se avisa al terminar, para saber si salio bien.
             watchDownload(id, name);
         } catch (Exception e) {
-            Log.d("OpenCode", "descarga fallo: " + e);
-            snack(T("No se pudo descargar: ", "Could not download: ") + e.getMessage());
+            Log.d("OpenCode", "download falhou: " + e);
+            snack(T("Não foi possível baixar: ", "Could not download: ") + e.getMessage());
         }
     }
 
@@ -6090,10 +6090,10 @@ private void refreshAppUpdateBtn() {
                     int status = c.getInt(c.getColumnIndexOrThrow(
                             android.app.DownloadManager.COLUMN_STATUS));
                     if (status == android.app.DownloadManager.STATUS_SUCCESSFUL) {
-                        final String msg = T("Descargado: ", "Downloaded: ") + name
-                                + T(" (Descargas/opencode)", " (Downloads/opencode)");
+                        final String msg = T("Baixado: ", "Downloaded: ") + name
+                                + T(" (Downloads/opencode)", " (Downloads/opencode)");
                         runOnUiThread(() -> snack(msg));
-                        log("Descarga terminada: " + name);
+                        log("Download concluído: " + name);
                         c.close();
                         return;
                     }
@@ -6101,9 +6101,9 @@ private void refreshAppUpdateBtn() {
                         final String reason = downloadFailureReason(
                                 c.getInt(c.getColumnIndexOrThrow(
                                         android.app.DownloadManager.COLUMN_REASON)));
-                        runOnUiThread(() -> snack(T("Fall la descarga: ", "Download failed: ")
+                        runOnUiThread(() -> snack(T("Falha no download: ", "Download failed: ")
                                 + reason));
-                        log("Descarga fallida: " + name + " (" + reason + ")");
+                        log("Download falhou: " + name + " (" + reason + ")");
                         c.close();
                         return;
                     }
@@ -6118,21 +6118,21 @@ private void refreshAppUpdateBtn() {
     private String downloadFailureReason(int reason) {
         switch (reason) {
             case android.app.DownloadManager.ERROR_CANNOT_RESUME:
-                return T("no se pudo reanudar", "could not resume");
+                return T("não foi possível retomar", "could not resume");
             case android.app.DownloadManager.ERROR_DEVICE_NOT_FOUND:
-                return T("no hay almacenamiento", "no storage available");
+                return T("não há armazenamento", "no storage available");
             case android.app.DownloadManager.ERROR_FILE_ALREADY_EXISTS:
-                return T("el fichero ya existe", "the file already exists");
+                return T("o arquivo já existe", "the file already exists");
             case android.app.DownloadManager.ERROR_FILE_ERROR:
-                return T("error de fichero", "file error");
+                return T("erro de arquivo", "file error");
             case android.app.DownloadManager.ERROR_HTTP_DATA_ERROR:
-                return T("error de datos", "data error");
+                return T("erro de dados", "data error");
             case android.app.DownloadManager.ERROR_INSUFFICIENT_SPACE:
-                return T("no hay espacio", "not enough space");
+                return T("não há espaço", "not enough space");
             case android.app.DownloadManager.ERROR_TOO_MANY_REDIRECTS:
-                return T("demasiadas redirecciones", "too many redirects");
+                return T("redirecionamentos demais", "too many redirects");
             case android.app.DownloadManager.ERROR_UNHANDLED_HTTP_CODE:
-                return T("el servidor rechazo la peticion", "the server rejected the request");
+                return T("o servidor rejeitou a solicitação", "the server rejected the request");
             default:
                 return String.valueOf(reason);
         }

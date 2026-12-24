@@ -520,7 +520,7 @@
                 android:layout_marginStart="5dp"
                 android:layout_weight="1"
                 android:maxLines="2"
-                android:text="Versão do OpenCode"
+                android:text="Versão do YsyCode"
                 android:textSize="13sp" />
         </LinearLayout>
 

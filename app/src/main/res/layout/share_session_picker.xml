@@ -21,7 +21,7 @@
         android:id="@+id/sharePickerTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Enviar a"
+        android:text="Enviar para"
         android:textAppearance="?attr/textAppearanceTitleLarge"
         android:textColor="?attr/colorOnSurface" />
 
@@ -30,7 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Elige una conversación nueva o existente"
+        android:text="Escolha uma conversa nova ou existente"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
 

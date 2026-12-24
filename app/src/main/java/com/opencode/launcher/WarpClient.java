@@ -122,13 +122,13 @@ public final class WarpClient {
                 startBlocking();
                 String after = egressIp();
                 if (after != null) lastEgress = after;
-                if (cb != null) cb.done(true, msg("WARP activo", "WARP active"), before, after);
+                if (cb != null) cb.done(true, msg("WARP ativo", "WARP active"), before, after);
             } catch (Throwable t) {
                 lastError = String.valueOf(t.getMessage());
                 state = "error";
                 Log.w(TAG, "start", t);
                 if (cb != null) cb.done(false,
-                        msg("No se pudo activar WARP: ", "Could not enable WARP: ")
+                        msg("Não foi possível ativar o WARP: ", "Could not enable WARP: ")
                                 + t.getMessage(), before, null);
             }
         }, "warp-start").start();
@@ -161,7 +161,7 @@ public final class WarpClient {
                         startBlocking();
                         String after = egressIp();
                         if (after != null) lastEgress = after;
-                        notifyDone(cb, true, msg("WARP activo", "WARP active"), before, after);
+                        notifyDone(cb, true, msg("WARP ativo", "WARP active"), before, after);
                     } catch (Throwable t) {
                         lastError = String.valueOf(t.getMessage());
                         state = "error";
@@ -179,7 +179,7 @@ public final class WarpClient {
                         cand = openCandidate();
                         String ip = egressIp(cand.port);
                         if (ip == null) {
-                            throw new IOException(msg("el tunel nuevo no dio IP", "the new tunnel did not provide an IP"));
+                            throw new IOException(msg("o novo túnel não forneceu IP", "the new tunnel did not provide an IP"));
                         }
                         if ((before != null && ip.equals(before))
                                 || avoidSet.contains(ip)) {
@@ -193,7 +193,7 @@ public final class WarpClient {
                     }
                     if (cand == null || after == null) {
                         notifyDone(cb, false,
-                                msg("No se obtuvo una IP nueva; se mantiene la anterior. WARP sigue activo",
+                                msg("Não foi obtido um novo IP; o anterior é mantido. O WARP continua ativo",
                                         "No fresh IP was obtained; keeping the previous one. WARP stays active"),
                                 before, before);
                         return;
@@ -224,7 +224,7 @@ public final class WarpClient {
 
                     Log.i(TAG, "IP cambiada: " + before + " -> " + after
                             + " puerto " + newPort);
-                    notifyDone(cb, true, msg("IP cambiada", "IP changed"), before, after);
+                    notifyDone(cb, true, msg("IP trocado", "IP changed"), before, after);
                 } catch (Throwable t) {
                     if (cand != null) cand.close();
                     Log.w(TAG, "rotate", t);
@@ -240,11 +240,11 @@ public final class WarpClient {
         new Thread(() -> {
             try {
                 stopBlocking();
-                if (cb != null) cb.done(true, msg("WARP desactivado", "WARP disabled"),
+                if (cb != null) cb.done(true, msg("WARP desativado", "WARP disabled"),
                         lastEgress, null);
             } catch (Throwable t) {
                 if (cb != null) cb.done(false,
-                        msg("Error al parar WARP: ", "Error stopping WARP: ") + t.getMessage(),
+                        msg("Erro ao parar o WARP: ", "Error stopping WARP: ") + t.getMessage(),
                         lastEgress, null);
             }
         }, "warp-stop").start();
@@ -325,26 +325,26 @@ public final class WarpClient {
     private static String rotateMessage(Throwable t, boolean keepOld) {
         String msg = String.valueOf(t.getMessage());
         String suffix = keepOld
-                ? msg("; se mantiene el WARP anterior", "; keeping the previous WARP")
+                ? msg("; mantém o WARP anterior", "; keeping the previous WARP")
                 : "";
         if (msg.contains("HTTP 429") || msg.contains("1015")
                 || msg.toLowerCase(Locale.US).contains("rate limit")) {
-            return msg("Cloudflare limito los cambios; espera un minuto",
+            return msg("A Cloudflare limitou as mudanças; espere um minuto",
                     "Cloudflare rate-limited the changes; wait a minute") + suffix;
         }
-        return msg("No se pudo cambiar la IP: ", "Could not change the IP: ") + msg + suffix;
+        return msg("Não foi possível trocar o IP: ", "Could not change the IP: ") + msg + suffix;
     }
 
-    /** Mismo criterio que MainActivity: override manual o idioma del movil. */
+    /** Mismo criterio que MainActivity: portugues por defecto, ingles solo si corresponde. */
     private static boolean useEn() {
         Context ctx = app;
         if (ctx == null) return false;
         String l = ctx.getSharedPreferences("app", Context.MODE_PRIVATE)
                 .getString("lang", "auto");
-        if ("es".equals(l)) return false;
         if ("en".equals(l)) return true;
+        if ("pt".equals(l) || "es".equals(l)) return false;
         String dl = Locale.getDefault().getLanguage();
-        return dl == null || !dl.startsWith("es");
+        return dl != null && dl.startsWith("en");
     }
 
     private static String msg(String es, String en) {
@@ -402,7 +402,7 @@ public final class WarpClient {
         File bin = new File(app.getApplicationInfo().nativeLibraryDir,
                 "libwireproxy.so");
         if (!bin.isFile()) {
-            throw new IOException(msg("falta libwireproxy.so en la app", "libwireproxy.so is missing from the app"));
+            throw new IOException(msg("falta libwireproxy.so no app", "libwireproxy.so is missing from the app"));
         }
         if (!bin.canExecute()) {
             // En algunas instalaciones el .so extraido no trae +x.
@@ -469,7 +469,7 @@ public final class WarpClient {
             JSONObject cfg = resp.getJSONObject("config");
             JSONObject addr = cfg.getJSONObject("interface").getJSONObject("addresses");
             JSONArray peers = cfg.getJSONArray("peers");
-            if (peers.length() == 0) throw new IOException(msg("WARP sin peers", "WARP returned no peers"));
+            if (peers.length() == 0) throw new IOException(msg("WARP sem peers", "WARP returned no peers"));
             JSONObject peer = peers.getJSONObject(0);
 
             JSONObject id = new JSONObject();
@@ -544,7 +544,7 @@ public final class WarpClient {
         InetAddress loop = InetAddress.getByName("127.0.0.1");
         while (System.currentTimeMillis() < end) {
             if (!p.isAlive()) {
-                throw new IOException(msg("wireproxy termino: ", "wireproxy exited: ") + logTail(log));
+                throw new IOException(msg("wireproxy terminou: ", "wireproxy exited: ") + logTail(log));
             }
             try (Socket s = new Socket()) {
                 s.connect(new InetSocketAddress(loop, port), 300);
@@ -553,7 +553,7 @@ public final class WarpClient {
             }
             Thread.sleep(150);
         }
-        throw new IOException(msg("wireproxy no abrio el proxy: ", "wireproxy did not open the proxy: ") + logTail(log));
+        throw new IOException(msg("wireproxy não abriu o proxy: ", "wireproxy did not open the proxy: ") + logTail(log));
     }
 
     // ------------------------------------------------------------ identidad
@@ -607,7 +607,7 @@ public final class WarpClient {
             if (!tmp.renameTo(f)) {
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
-                throw new IOException(msg("no se pudo guardar la identidad", "could not save the identity"));
+                throw new IOException(msg("não foi possível salvar a identidade", "could not save the identity"));
             }
         }
     }
@@ -664,7 +664,7 @@ public final class WarpClient {
 
     private static String logTail(File f) {
         try {
-            if (!f.isFile()) return msg("(sin log)", "(no log)");
+            if (!f.isFile()) return msg("(sem log)", "(no log)");
             long len = f.length();
             try (FileInputStream in = new FileInputStream(f)) {
                 long skip = Math.max(0, len - 800);
@@ -673,7 +673,7 @@ public final class WarpClient {
                 return new String(readAllBytes(in), StandardCharsets.UTF_8).trim();
             }
         } catch (Exception e) {
-            return msg("(log ilegible)", "(unreadable log)");
+            return msg("(log ilegível)", "(unreadable log)");
         }
     }
 

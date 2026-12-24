@@ -23,8 +23,8 @@ public class WatchdogReceiver extends BroadcastReceiver {
                 if (hold) return; // parado a mano: no tocar hasta el próximo arranque
                 if ("notify".equals(mode)) {
                     ServerWatch.notify(ctx,
-                            ServerWatch.t(ctx, "Servidor caído", "Server down"),
-                            ServerWatch.t(ctx, "Toca para abrir la app y arrancarlo",
+                            ServerWatch.t(ctx, "Servidor fora do ar", "Server down"),
+                            ServerWatch.t(ctx, "Toque para abrir o app e iniciá-lo",
                                     "Tap to open the app and start it"));
                 } else if ("restart".equals(mode)) {
                     ServerWatch.startHeadless(ctx);

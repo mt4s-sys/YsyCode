@@ -145,7 +145,7 @@ public class ToolboxService extends Service {
             step = "preparing";
         }
         startForeground(NID, notify(
-                ServerWatch.t(this, "Instalando herramientas", "Installing tools"),
+                ServerWatch.t(this, "Instalando ferramentas", "Installing tools"),
                 ServerWatch.t(this, "Preparando...", "Preparing..."), 0, 0, true));
         Log.i(TAG, "foreground puesto, hilo de instalacion");
         new Thread(() -> {
@@ -166,7 +166,7 @@ public class ToolboxService extends Service {
                         done = doneBytes;
                         total = totalBytes;
                         update(ServerWatch.t(ToolboxService.this,
-                                "Descargando paquetes", "Downloading packages"),
+                                "Baixando pacotes", "Downloading packages"),
                                 doneBytes, totalBytes, false);
                         if (LocalToolbox.uiProgress != null) {
                             LocalToolbox.uiProgress.onBytes(doneBytes, totalBytes);
@@ -207,7 +207,7 @@ public class ToolboxService extends Service {
                 selfTest(this);
             } else {
                 // Error visible pero descartable; nunca deja un aviso fijo.
-                update(ServerWatch.t(this, "Fallo: ", "Failed: ") + err, 0, 0, false, false);
+                update(ServerWatch.t(this, "Falha: ", "Failed: ") + err, 0, 0, false, false);
             }
             stopSelf();
         }, "toolbox-install").start();
@@ -254,7 +254,7 @@ public class ToolboxService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null && Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL,
-                    ServerWatch.t(this, "Herramientas", "Tools"),
+                    ServerWatch.t(this, "Ferramentas", "Tools"),
                     NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(ch);
         }

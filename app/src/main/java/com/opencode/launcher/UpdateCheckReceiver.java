@@ -34,9 +34,9 @@ public class UpdateCheckReceiver extends BroadcastReceiver {
                     if (rel != null && !cur.isEmpty() && UpdateCheck.cmpVer(rel[0], cur) > 0
                             && !rel[0].equals(UpdateCheck.p(ctx).getString("appupd_notified", ""))) {
                         if (ServerWatch.notifyId(ctx, ServerWatch.NID_APP,
-                                ServerWatch.t(ctx, "Nueva versión de la app", "New app version"),
-                                ServerWatch.t(ctx, "Disponible ", "Available ") + rel[0]
-                                        + ServerWatch.t(ctx, ": abre la app para descargarla",
+                                ServerWatch.t(ctx, "Nova versão do app", "New app version"),
+                                ServerWatch.t(ctx, "Disponível ", "Available ") + rel[0]
+                                        + ServerWatch.t(ctx, ": abra o app para baixá-la",
                                                 ": open the app to download it"))) {
                             UpdateCheck.p(ctx).edit().putString("appupd_notified", rel[0]).apply();
                         }

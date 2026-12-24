@@ -19,28 +19,28 @@ final class Changelog {
     }
 
     private static final String[] ES_503 = new String[]{
-            "El terminal integrado de opencode ya funciona: abre More... > "
-                    + "Terminal y pulsa +.",
-            "Ejecuta comandos en el móvil; la pestaña se cierra sola al salir "
-                    + "del shell.",
-            "El terminal usa el entorno de la caja de herramientas: pkg, apt, "
-                    + "git y python funcionan como en Termux.",
-            "Abre apps, enlaces y archivos desde el chat, también por su nombre "
-                    + "(por ejemplo, «abre WhatsApp»).",
-            "Instala APKs desde el agente: con el instalador del sistema o en "
-                    + "silencio si el móvil tiene root.",
-            "Instala y abre una app en un solo paso, e indica cómo se hará la "
-                    + "instalación.",
-            "Herramientas de shell nativas, más rápidas y sin depender del "
-                    + "sandbox proot; pip también responde antes.",
-            "La barra de estado queda siempre visible y la página se ajusta "
-                    + "justo debajo.",
-            "El agente conoce la versión de opencode y ya no pierde turnos con "
-                    + "pm, am o comandos sin salida.",
-            "La contraseña del servidor ya no queda expuesta en el shell del "
+            "O terminal integrado do OpenCode já funciona: abra More... > "
+                    + "Terminal e toque em +.",
+            "Execute comandos no celular; a aba fecha sozinha ao sair "
+                    + "do shell.",
+            "O terminal usa o ambiente da caixa de ferramentas: pkg, apt, "
+                    + "git e python funcionam como no Termux.",
+            "Abra apps, links e arquivos pelo chat, também pelo nome "
+                    + "(por exemplo, «abrir WhatsApp»).",
+            "Instale APKs pelo agente: com o instalador do sistema ou em "
+                    + "silêncio se o celular tiver root.",
+            "Instale e abra um app em um só passo, e indique como será "
+                    + "feita a instalação.",
+            "Ferramentas de shell nativas, mais rápidas e sem depender do "
+                    + "sandbox proot; o pip também responde antes.",
+            "A barra de status fica sempre visível e a página se ajusta "
+                    + "logo abaixo.",
+            "O agente conhece a versão do OpenCode e não perde mais turnos "
+                    + "com pm, am ou comandos sem saída.",
+            "A senha do servidor não fica mais exposta no shell do "
                     + "agente.",
-            "WARP integrado: el trafico de opencode.ai puede salir por "
-                    + "Cloudflare, activable desde el menu de controles."
+            "WARP integrado: o tráfego de opencode.ai pode sair pela "
+                    + "Cloudflare, ativável pelo menu de controles."
     };
 
     private static final String[] EN_503 = new String[]{
@@ -67,19 +67,19 @@ final class Changelog {
     };
 
     private static final String[] ES_504 = new String[]{
-            "La app arranca en segundos: el chat aparece antes y las "
-                    + "herramientas terminan de instalarse en segundo plano.",
-            "Instala herramientas desde el chat con pkg install y úsalas en "
-                    + "cuanto termine, sin pasos extra.",
-            "Compilar, firmar e instalar apps Android desde el móvil ahora es "
-                    + "más fácil: la app ya está preparada y el agente sabe cómo "
-                    + "hacerlo.",
-            "La versión de opencode que elijas se conserva al actualizar la app.",
-            "Si una instalación se corta, al repetirla continúa donde se quedó.",
-            "El selector de versiones responde al instante y permite volver a "
-                    + "versiones anteriores.",
-            "La barra de inicio ya no retrocede y el terminal usa siempre el "
-                    + "shell de la app."
+            "O app inicia em segundos: o chat aparece antes e as "
+                    + "ferramentas terminam de instalar em segundo plano.",
+            "Instale ferramentas pelo chat com pkg install e use-as assim que "
+                    + "terminar, sem passos extras.",
+            "Compilar, assinar e instalar apps Android pelo celular ficou "
+                    + "mais fácil: o app já está pronto e o agente sabe como "
+                    + "fazer.",
+            "A versão do OpenCode que você escolher é mantida ao atualizar o app.",
+            "Se uma instalação for interrompida, ao repetir ela continua de onde parou.",
+            "O seletor de versões responde na hora e permite voltar a "
+                    + "versões anteriores.",
+            "A barra de início não recua mais e o terminal sempre usa o "
+                    + "shell do app."
     };
 
     private static final String[] EN_504 = new String[]{
@@ -100,7 +100,7 @@ final class Changelog {
     };
 
     private static final String[] ES_GENERIC = new String[]{
-            "Correcciones de errores y mejoras de rendimiento."
+            "Correções de bugs e melhorias de desempenho."
     };
 
     private static final String[] EN_GENERIC = new String[]{

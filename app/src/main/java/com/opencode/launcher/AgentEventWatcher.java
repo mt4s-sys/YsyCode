@@ -222,13 +222,13 @@ final class AgentEventWatcher {
             String reply = lastReply.get(sessionId);
             String title;
             if (failed) {
-                title = ServerWatch.t(ctx, "El agente falló", "Agent failed");
+                title = ServerWatch.t(ctx, "O agente falhou", "Agent failed");
             } else if (!sessionTitle.isEmpty()) {
                 title = sessionTitle;
             } else if (userText != null && !userText.isEmpty()) {
                 title = userText;
             } else {
-                title = ServerWatch.t(ctx, "Respuesta lista", "Response ready");
+                title = ServerWatch.t(ctx, "Resposta pronta", "Response ready");
             }
             String body;
             if (reply != null && !reply.isEmpty()) {
@@ -237,9 +237,9 @@ final class AgentEventWatcher {
                 body = sessionTitle;
             } else {
                 body = failed
-                        ? ServerWatch.t(ctx, "La sesión tuvo un error. Toca para abrir.",
+                        ? ServerWatch.t(ctx, "A sessão teve um erro. Toque para abrir.",
                                 "The session hit an error. Tap to open.")
-                        : ServerWatch.t(ctx, "La sesión está lista. Toca para abrir.",
+                        : ServerWatch.t(ctx, "A sessão está pronta. Toque para abrir.",
                                 "The session is ready. Tap to open.");
             }
 
@@ -283,7 +283,7 @@ final class AgentEventWatcher {
                 ServerWatch.t(ctx, "Agente", "Agent"),
                 NotificationManager.IMPORTANCE_DEFAULT);
         ch.setDescription(ServerWatch.t(ctx,
-                "Avisos cuando el agente termina",
+                "Avisos quando o agente termina",
                 "Alerts when the agent finishes"));
         nm.createNotificationChannel(ch);
     }

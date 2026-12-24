@@ -59,16 +59,16 @@ public class ServerWatch {
         }
     }
 
-    /** ES/EN fuera de la actividad (los receptores no tienen T()). */
-    public static String t(Context c, String es, String en) {
+    /** Portugues por defecto, ingles solo si el movil u override es ingles (fuera de la actividad). */
+    public static String t(Context c, String pt, String en) {
         try {
             String l = p(c).getString("lang", "auto");
-            if ("es".equals(l)) return es;
             if ("en".equals(l)) return en;
+            if ("pt".equals(l) || "es".equals(l)) return pt;
         } catch (Exception ignored) {
         }
         String dl = java.util.Locale.getDefault().getLanguage();
-        return (dl != null && dl.startsWith("es")) ? es : en;
+        return (dl != null && dl.startsWith("en")) ? en : pt;
     }
 
     public static boolean portOpen() {

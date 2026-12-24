@@ -217,7 +217,7 @@ public final class LocalToolbox {
         File gz = new File(work, "Packages.gz");
         if (!gz.isFile() || now - gz.lastModified() > INDEX_MAX_AGE) {
             if (p != null) p.onStep(ServerWatch.t(ctx,
-                    "Descargando el indice de paquetes...",
+                    "Baixando o índice de pacotes...",
                     "Downloading the package index..."));
             download(REPO + "/dists/stable/main/binary-" + ABI + "/Packages.gz", gz, null, 0);
         }
@@ -464,7 +464,7 @@ public final class LocalToolbox {
             String pkg = nameFromDeb(name);
             if (!boot.contains(pkg)) continue;
             if (p != null) p.onStep(ServerWatch.t(ctx,
-                    "Preparando el gestor de paquetes (",
+                    "Preparando o gerenciador de pacotes (",
                     "Preparing the package manager (") + pkg + ")");
             File deb = copyAsset(ctx, debs, name);
             extractDeb(deb, pref);
@@ -489,7 +489,7 @@ public final class LocalToolbox {
             copyAsset(ctx, stage, name);
         }
         if (p != null) p.onStep(ServerWatch.t(ctx,
-                "Registrando los paquetes (dpkg)...",
+                "Registrando os pacotes (dpkg)...",
                 "Registering packages (dpkg)..."));
         if (LocalToolbox.uiProgress != null) LocalToolbox.uiProgress.onBytes(30, 100);
         String dpkgOut = LocalRuntime.runInSandbox(ctx,

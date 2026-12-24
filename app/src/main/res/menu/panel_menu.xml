@@ -7,5 +7,5 @@
         android:contentDescription="Controles" />
     <item
         android:id="@+id/action_lang"
-        android:title="ES/EN" />
+        android:title="PT/EN" />
 </menu>

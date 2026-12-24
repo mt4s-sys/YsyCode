@@ -75,7 +75,6 @@ android {
         debug {
             minifyEnabled false
             applicationIdSuffix ".debug"
-            versionNameSuffix "-debug"
             buildConfigField "int", "SERVER_PORT", "4100"
         }
     }

@@ -345,8 +345,8 @@ final class WarpGuard {
 
         if (exhaustedNow) {
             String reason = ServerWatch.t(app,
-                    "Se agotaron los intentos (" + maxAttempts + ") para " + sessionId
-                            + "; el límite free sigue activo. No se rota más.",
+                    "Esgotaram as tentativas (" + maxAttempts + ") para " + sessionId
+                            + "; o limite free continua ativo. Não troca mais.",
                     "Gave up after " + maxAttempts + " attempts for " + sessionId
                             + "; the free limit is still active. Not rotating anymore.");
             Log.w(TAG, "maximo de intentos alcanzado para " + sessionId
@@ -421,7 +421,7 @@ final class WarpGuard {
                     persistFailStreakLocked();
                 }
                 notifyStopped(ctx, sessionId, ServerWatch.t(ctx,
-                        "WARP falló " + MAX_FAIL_STREAK + " veces seguidas; WarpGuard se detiene. "
+                        "O WARP falhou " + MAX_FAIL_STREAK + " vezes seguidas; o WarpGuard parou. "
                                 + message,
                         "WARP failed " + MAX_FAIL_STREAK + " times in a row; WarpGuard stopped. "
                                 + message));
@@ -459,8 +459,8 @@ final class WarpGuard {
                 Log.w(TAG, "no se pudo reanudar " + sessionId + " tras rotar a " + afterIp
                         + (err.isEmpty() ? "" : ": " + err));
                 notifyStopped(ctx, sessionId, ServerWatch.t(ctx,
-                        "La IP cambió a " + afterIp
-                                + " pero no se pudo reanudar la sesión. Toca para abrir.",
+                        "O IP mudou para " + afterIp
+                                + " mas não foi possível retomar a sessão. Toque para abrir.",
                         "IP changed to " + afterIp
                                 + " but the session could not be resumed. Tap to open."));
             }
@@ -684,7 +684,7 @@ final class WarpGuard {
             if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getActivity(ctx,
                     sessionId == null ? 0 : sessionId.hashCode(), open, flags);
-            String title = ServerWatch.t(ctx, "WarpGuard detenido", "WarpGuard stopped");
+            String title = ServerWatch.t(ctx, "WarpGuard parado", "WarpGuard stopped");
             NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
                     .setSmallIcon(R.drawable.ic_stat_opencode)
                     .setContentTitle(title)
@@ -713,7 +713,7 @@ final class WarpGuard {
         NotificationChannel ch = new NotificationChannel(CHANNEL,
                 ServerWatch.t(ctx, "Agente", "Agent"),
                 NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription(ServerWatch.t(ctx, "Avisos cuando el agente termina",
+        ch.setDescription(ServerWatch.t(ctx, "Avisos quando o agente termina",
                 "Alerts when the agent finishes"));
         nm.createNotificationChannel(ch);
     }
