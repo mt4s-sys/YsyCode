@@ -25,7 +25,6 @@
         <item name="colorSurfaceContainerHighest">#212A32</item>
         <item name="colorSurfaceBright">#232C34</item>
         <item name="colorSurfaceDim">#0B0D10</item>
-        <item name="colorBackground">#0B0D10</item>
         <item name="colorOnBackground">#E6EDF3</item>
         <item name="colorError">#F87171</item>
         <item name="colorOnError">#450A0A</item>
