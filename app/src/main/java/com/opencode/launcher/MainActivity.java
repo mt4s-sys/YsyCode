@@ -38,10 +38,13 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -61,7 +64,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -86,7 +89,7 @@ import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     /** Repo donde caen los reportes (issues): el proyecto propio. */
-    private static final String REPORT_REPO = "Dajeovv/opencode-android";
+    private static final String REPORT_REPO = "mt4s-sys/YsyCode";
 
     private static final String HOST = "127.0.0.1";
     private static final int PORT = BuildConfig.SERVER_PORT;
@@ -144,9 +147,6 @@ public class MainActivity extends AppCompatActivity {
     private LinearProgressIndicator progress;
     private MaterialButton btnStart;
     private MaterialButton btnOpen;
-    private FloatingActionButton fabControls;
-    private boolean fabHiddenByTerm = false;
-    private int fabRestoreTries = 0;
     private View splash;
     private android.widget.TextView txtStatusChip;
     private final Handler chipHandler = new Handler(Looper.getMainLooper());
@@ -315,59 +315,9 @@ public class MainActivity extends AppCompatActivity {
         txtLog = findViewById(R.id.txtLog);
         statusDot = findViewById(R.id.statusDot);
         progress = findViewById(R.id.progress);
-        fabControls = findViewById(R.id.fabControls);
-        fabControls.setOnClickListener(v -> showControlsMenu(fabControls));
-        // WARP va atado al servidor: arranca cuando el runtime esta sano y
-        // se para al detenerlo. Aqui solo se inicializa el cliente.
         WarpClient.init(this);
-        // Mini-boton arrastrable: un toque abre Controles, arrastrar lo mueve
-        // y la posicion se guarda.
-        final int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-        fabControls.setOnTouchListener(new View.OnTouchListener() {
-            float dx, dy;
-            boolean dragging;
-
-            @Override
-            public boolean onTouch(View v, android.view.MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        dx = v.getX() - e.getRawX();
-                        dy = v.getY() - e.getRawY();
-                        dragging = false;
-                        return true;
-                    case android.view.MotionEvent.ACTION_MOVE: {
-                        float nx = e.getRawX() + dx;
-                        float ny = e.getRawY() + dy;
-                        android.view.View p = (android.view.View) v.getParent();
-                        nx = Math.max(0, Math.min(nx, p.getWidth() - v.getWidth()));
-                        ny = Math.max(0, Math.min(ny, p.getHeight() - v.getHeight()));
-                        if (Math.abs(nx - v.getX()) + Math.abs(ny - v.getY()) > slop) {
-                            dragging = true;
-                        }
-                        if (dragging) {
-                            v.setX(nx);
-                            v.setY(ny);
-                        }
-                        return true;
-                    }
-                    case android.view.MotionEvent.ACTION_UP:
-                        if (dragging) {
-                            getSharedPreferences("app", MODE_PRIVATE).edit()
-                                    .putFloat("fab_x", v.getX())
-                                    .putFloat("fab_y", v.getY()).apply();
-                        } else {
-                            v.performClick();
-                        }
-                        return true;
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        return true;
-                    default:
-                        return true;
-                }
-            }
-        });
-        fabControls.post(() -> restoreFabPos());
-
+        // Auto JB: reaplica (o limpia) el bloque gestionado en AGENTS.md.
+        AutoJb.apply(this);
         // Splash de entrada: logo con pop + contenido que entra desde abajo.
         // Tapa el arranque (servidor frio, primera pintura del WebView) para
         // que no se vea el salto brusco del panel al chat.
@@ -533,8 +483,13 @@ public class MainActivity extends AppCompatActivity {
         // WebView no puede guardar eso, asi que el shim lo lee y lo pasa
         // por aqui.
         web.addJavascriptInterface(new DownloadBridge(), "ocDownload");
-        // Terminal movil: ocultar el FAB superpuesto y habilitar scroll tactil.
-        web.addJavascriptInterface(new TermBridge(), "ocTerm");
+        // Boton "Ysy" de la cabecera web: abre la hoja de controles nativa.
+        web.addJavascriptInterface(new YsyBridge(), "YsyBridge");
+        int ysyNight = getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        web.setBackgroundColor(Color.parseColor(
+                ysyNight == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        ? "#0B0D10" : "#FBFDFC"));
         // Descargas: la web crea un blob: y pulsa un <a download>. El
         // WebView no puede guardar eso, asi que el shim lo lee y lo pasa
         // por aqui.
@@ -580,6 +535,13 @@ public class MainActivity extends AppCompatActivity {
                             h.put("Cache-Control", "no-store");
                             return new WebResourceResponse("application/javascript", "utf-8",
                                     200, "OK", h, new ByteArrayInputStream(js));
+                        }
+                        if (path.startsWith("/ysy-fonts/")) {
+                            String fhost = u.getHost();
+                            if (HOST.equals(fhost) || "localhost".equalsIgnoreCase(fhost)) {
+                                WebResourceResponse font = ysyFontResponse(path);
+                                if (font != null) return font;
+                            }
                         }
                         String host = u.getHost();
                         if (HOST.equals(host) || "localhost".equalsIgnoreCase(host)) {
@@ -667,6 +629,7 @@ public class MainActivity extends AppCompatActivity {
                         bridgeNotifications();
                         shimMenuSelect();
                         shimTerminalMobile();
+                        pushYsyStatus();
                     }
                     return;
                 }
@@ -1041,7 +1004,6 @@ public class MainActivity extends AppCompatActivity {
         // El agente solo puede abrir apps mientras la app esta visible
         // (Android 10+ bloquea arrancar actividades en segundo plano).
         DeviceApi.setForeground(false);
-        saveFabPos();
         super.onPause();
     }
 
@@ -2272,15 +2234,40 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Puente para el terminal movil: ocultar el FAB superpuesto. */
-    private class TermBridge {
+    /** Puente del boton "Ysy" del header web: abre la hoja de controles. */
+    private class YsyBridge {
         @JavascriptInterface
-        public void setFabVisible(boolean visible) {
+        public void openControls() {
             runOnUiThread(() -> {
-                if (fabControls == null) return;
-                fabHiddenByTerm = !visible;
-                fabControls.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
+                if (isFinishing() || isDestroyed()) return;
+                showControlsSheet();
             });
+        }
+
+        @JavascriptInterface
+        public String status() {
+            return ysyStatusJson();
+        }
+    }
+
+    private String ysyStatusJson() {
+        boolean server = serverOpen;
+        boolean warp = WarpClient.enabled(this);
+        boolean guard = WarpGuard.enabled(this);
+        boolean jb = AutoJb.enabled(this);
+        boolean jbActive = AutoJb.active(this);
+        return "{\"server\":" + server + ",\"warp\":" + warp
+                + ",\"guard\":" + guard + ",\"autoJb\":" + jb
+                + ",\"autoJbActive\":" + jbActive + "}";
+    }
+
+    /** Empuja el estado actual al puntito del boton Ysy (si la pagina ya cargo). */
+    private void pushYsyStatus() {
+        if (web == null || !BuildConfig.V2) return;
+        try {
+            web.evaluateJavascript(
+                    "window.__ysySetStatus&&window.__ysySetStatus(" + ysyStatusJson() + ")", null);
+        } catch (Exception ignored) {
         }
     }
 
@@ -2899,6 +2886,40 @@ public class MainActivity extends AppCompatActivity {
                 value -> Log.d("OpenCode", "v2-sw: " + value));
     }
 
+    /** Fuentes Ysy empaquetadas en assets/fonts (Inter + JetBrains Mono). */
+    private final java.util.Map<String, byte[]> ysyFontCache = new HashMap<>();
+
+    private WebResourceResponse ysyFontResponse(String path) {
+        String name = null;
+        if ("/ysy-fonts/InterVariable.woff2".equals(path)) name = "InterVariable.woff2";
+        else if ("/ysy-fonts/JetBrainsMono-Regular.woff2".equals(path)) name = "JetBrainsMono-Regular.woff2";
+        else if ("/ysy-fonts/JetBrainsMono-Bold.woff2".equals(path)) name = "JetBrainsMono-Bold.woff2";
+        if (name == null) return null;
+        try {
+            byte[] data;
+            synchronized (ysyFontCache) {
+                data = ysyFontCache.get(name);
+                if (data == null) {
+                    try (InputStream in = getAssets().open("fonts/" + name)) {
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        data = out.toByteArray();
+                        ysyFontCache.put(name, data);
+                    }
+                }
+            }
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "public, max-age=31536000, immutable");
+            return new WebResourceResponse("font/woff2", "utf-8",
+                    200, "OK", h, new ByteArrayInputStream(data));
+        } catch (Exception e) {
+            log("ysy font " + name + ": " + e);
+            return null;
+        }
+    }
+
     /** Contenido de assets/oc-v2.js (shim de la UI v2). */
     private String v2ShimCache = null;
 
@@ -2966,7 +2987,6 @@ public class MainActivity extends AppCompatActivity {
         boxContent.setAlpha(1f);
         boxContent.setTranslationY(0f);
         applyChatChrome(true);
-        fabControls.setVisibility(View.GONE);
     }
 
     /** El arranque fallo: se queda el splash con un reintento (nunca el panel). */
@@ -3667,33 +3687,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** Punto de estado: cabecera del panel (verde encendido / rojo apagado). */
     private void setDot(boolean open) {
-        int col = android.graphics.Color.parseColor(open ? "#4ADE80" : "#F44336");
+        int col = android.graphics.Color.parseColor(open ? "#4ADE80" : "#F87171");
         statusDot.setBackgroundTintList(ColorStateList.valueOf(col));
-    }
-
-    /** Recoloca el mini-boton donde el usuario lo dejo (con limites de pantalla).
-     *  Reintenta si aun no hay medidas; cada mostrar/ocultar del boton
-     *  resetea su posicion del layout, asi que se llama tras cada VISIBLE. */
-    private void restoreFabPos() {
-        float x = getSharedPreferences("app", MODE_PRIVATE).getFloat("fab_x", Float.NaN);
-        if (Float.isNaN(x)) return;
-        float y = getSharedPreferences("app", MODE_PRIVATE).getFloat("fab_y", 0);
-        android.view.View p = (android.view.View) fabControls.getParent();
-        if (p.getWidth() == 0 || fabControls.getWidth() == 0) {
-            if (fabRestoreTries++ < 20) fabControls.postDelayed(() -> restoreFabPos(), 100);
-            return;
-        }
-        fabRestoreTries = 0;
-        fabControls.setX(Math.max(0, Math.min(x, p.getWidth() - fabControls.getWidth())));
-        fabControls.setY(Math.max(0, Math.min(y, p.getHeight() - fabControls.getHeight())));
-    }
-
-    /** Guarda la posicion actual del mini-boton (seguro ante cierre). */
-    private void saveFabPos() {
-        if (fabControls == null || fabControls.getWidth() == 0) return;
-        getSharedPreferences("app", MODE_PRIVATE).edit()
-                .putFloat("fab_x", fabControls.getX())
-                .putFloat("fab_y", fabControls.getY()).apply();
+        pushYsyStatus();
     }
 
     /** La pausa manual del viga se levanta al arrancar (si falla el arranque,
@@ -3719,6 +3715,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void warpDone(boolean ok, String message, String before, String after) {
         runOnUiThread(() -> {
+            pushYsyStatus();
             String line = "WARP: " + message
                     + (before == null || before.isEmpty() ? "" : " " + before)
                     + (after == null || after.isEmpty() ? "" : " -> " + after);
@@ -3736,147 +3733,367 @@ public class MainActivity extends AppCompatActivity {
         android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
     }
 
-    /**
-     * Menu del boton flotante: estado (punto + texto) y acciones,
-     * sin salir del chat.
-     */
-    private void showControlsMenu(View anchor) {
-        android.widget.PopupMenu menu = new android.widget.PopupMenu(this, anchor);
-        if (!chatOnly()) {
-            // El panel inicial solo existe en la linea con Termux.
-            menu.getMenu().add(0, 0, 0, serverOpen ? T("Servidor abierto", "Server open")
-                    : T("Servidor detenido", "Server stopped"))
-                    .setIcon(serverOpen ? R.drawable.dot_green : R.drawable.dot_red);
-            menu.getMenu().add(0, 2, 2, T("Panel de controles", "Controls panel"))
-                    .setIcon(android.R.drawable.ic_menu_manage);
-        }
-        menu.getMenu().add(0, 3, 3, T("Reiniciar servidor", "Restart server")).setIcon(android.R.drawable.ic_popup_sync);
-        menu.getMenu().add(0, 4, 4, T("Detener servidor", "Stop server")).setIcon(android.R.drawable.ic_menu_close_clear_cancel);
-        if (!BuildConfig.V2_LAB) {
-            if (updatePending && updateInstallable)
-                menu.getMenu().add(0, 5, 5, T("Actualizar opencode ", "Update opencode ")
-                        + updInstalled + " -> " + updLatest).setIcon(android.R.drawable.ic_menu_upload);
-            if (appUpdatePending)
-                menu.getMenu().add(0, 10, 5, T("Nueva versin de la app ", "New app version ")
-                        + appUpdTag + T("  Descargar", "  Download"))
-                        .setIcon(android.R.drawable.stat_sys_download);
-            else
-                menu.getMenu().add(0, 11, 5, T("Buscar actualizacion de la app", "Check app update"))
-                        .setIcon(android.R.drawable.ic_popup_sync);
-        }
-        menu.getMenu().add(0, 14, 6, T("Usar WARP propio", "Use built-in WARP"))
-                .setCheckable(true)
-                .setChecked(WarpClient.enabled(this))
-                .setIcon(android.R.drawable.ic_menu_compass);
-        menu.getMenu().add(0, 15, 6, T("Cambiar IP de WARP", "Change WARP IP"))
-                .setIcon(android.R.drawable.ic_menu_mylocation);
-        menu.getMenu().add(0, 18, 6, T("WarpGuard automático", "Automatic WarpGuard"))
-                .setCheckable(true)
-                .setChecked(WarpGuard.enabled(this))
-                .setIcon(android.R.drawable.ic_menu_rotate);
-        menu.getMenu().add(0, 17, 6, T("Elegir versin de OpenCode",
-                "Choose OpenCode version"))
-                .setIcon(android.R.drawable.ic_menu_sort_by_size);
-        menu.getMenu().add(0, 7, 7, T("Opciones", "Options")).setIcon(android.R.drawable.ic_menu_preferences);
-        menu.getMenu().add(0, 9, 9, T("Reportar problema", "Report problem")).setIcon(android.R.drawable.ic_menu_send);
-        menu.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id == 0 || id == 2) {
-                setFullscreen(false);
-                return true;
+    /** Hoja de controles YsyCode (sustituye al antiguo PopupMenu del FAB). */
+    private void showControlsSheet() {
+        final BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View content = getLayoutInflater().inflate(R.layout.sheet_controls, null);
+        dialog.setContentView(content);
+        styleShareSheet(dialog);
+
+        refreshControlsSheet(content);
+
+        final MaterialSwitch swWarp = content.findViewById(R.id.swWarp);
+        final MaterialSwitch swGuard = content.findViewById(R.id.swGuard);
+        final MaterialSwitch swAutoJb = content.findViewById(R.id.swAutoJb);
+
+        swWarp.setOnCheckedChangeListener((btn, checked) -> {
+            WarpClient.setEnabled(this, checked);
+            if (!checked) {
+                WarpClient.stopAsync(this::warpDone);
+            } else if (serverOpen) {
+                toastWarp(T("Activando WARP propio", "Enabling built-in WARP"));
+                WarpClient.startAsync(this, this::warpDone);
+            } else {
+                toastWarp(T("WARP se activará al arrancar el servidor.",
+                        "WARP will start with the server."));
             }
-            if (id == 3) {
-                restartServer();
-                return true;
-            }
-            if (id == 4) {
-                stopServer();
-                return true;
-            }
-            if (id == 5) {
-                startRuntimeUpdate();
-                return true;
-            }
-            if (id == 10) {
-                installAppUpdateNow();
-                return true;
-            }
-            if (id == 11) {
-                checkLauncherUpdate(true);
-                return true;
-            }
-            if (id == 14) {
-                boolean on = !WarpClient.enabled(this);
-                WarpClient.setEnabled(this, on);
-                if (!on) {
-                    WarpClient.stopAsync(this::warpDone);
-                    return true;
-                }
-                // WARP solo vive con el servidor: si esta parado, la
-                // preferencia queda guardada para el proximo arranque.
-                if (serverOpen) {
-                    toastWarp(T("Activando WARP propio", "Enabling built-in WARP"));
-                    WarpClient.startAsync(this, this::warpDone);
-                } else {
-                    toastWarp(T("WARP se activar al arrancar el servidor.",
-                            "WARP will start with the server."));
-                }
-                return true;
-            }
-            if (id == 15) {
-                if (!serverOpen || !WarpClient.enabled(this)) {
-                    toastWarp(T("Arranca el servidor y activa WARP para cambiar la IP.",
-                            "Start the server and enable WARP before changing the IP."));
-                    return true;
-                }
-                if (WarpClient.busy()) {
-                    toastWarp(T("WARP est ocupado; espera un momento.",
-                            "WARP is busy; wait a moment."));
-                    return true;
-                }
-                if (!WarpClient.running()) {
-                    toastWarp(T("WARP todava no est activo.",
-                            "WARP is not active yet."));
-                    return true;
-                }
-                WarpClient.setEnabled(this, true);
-                toastWarp(T("Cambiando la IP de WARP", "Changing WARP IP"));
-                WarpClient.rotateAsync(this, this::warpDone);
-                return true;
-            }
-            if (id == 18) {
-                boolean on = !WarpGuard.enabled(this);
-                WarpGuard.setEnabled(this, on);
-                toastWarp(on
-                        ? T("WarpGuard activado: rota WARP y reanuda si se agota el límite free",
-                                "WarpGuard enabled: rotates WARP and resumes on the free limit")
-                        : T("WarpGuard desactivado", "WarpGuard disabled"));
-                return true;
-            }
-            if (id == 17) {
-                showRuntimeVersionPicker();
-                return true;
-            }
-            if (id == 7) {
-                showOptionsDialog();
-                return true;
-            }
-            if (id == 9) {
-                reportProblem();
-                return true;
-            }
-            return false;
+            refreshControlsSheet(content);
+            pushYsyStatus();
         });
-        try {
-            java.lang.reflect.Field f = menu.getClass().getDeclaredField("mPopup");
-            f.setAccessible(true);
-            Object p = f.get(menu);
-            java.lang.reflect.Method m =
-                    p.getClass().getDeclaredMethod("setForceShowIcon", boolean.class);
-            m.invoke(p, true);
-        } catch (Exception ignored) {
+        swGuard.setOnCheckedChangeListener((btn, checked) -> {
+            WarpGuard.setEnabled(this, checked);
+            toastWarp(checked
+                    ? T("WarpGuard activado: rota WARP y reanuda si se agota el límite free",
+                            "WarpGuard enabled: rotates WARP and resumes on the free limit")
+                    : T("WarpGuard desactivado", "WarpGuard disabled"));
+            refreshControlsSheet(content);
+            pushYsyStatus();
+        });
+        swAutoJb.setOnCheckedChangeListener((btn, checked) -> {
+            AutoJb.setEnabled(this, checked);
+            AutoJb.apply(this);
+            if (checked && AutoJb.prompt(this).trim().isEmpty()) {
+                toastWarp(T("Auto JB ligado sin prompt: nada será inyectado. Edita el prompt.",
+                        "Auto JB on with an empty prompt: nothing will be injected. Edit the prompt."));
+            }
+            refreshControlsSheet(content);
+            pushYsyStatus();
+        });
+
+        content.findViewById(R.id.btnAutoJbEdit).setOnClickListener(v -> {
+            dialog.dismiss();
+            showAutoJbDialog();
+        });
+        content.findViewById(R.id.btnRestart).setOnClickListener(v -> {
+            dialog.dismiss();
+            restartServer();
+        });
+        content.findViewById(R.id.btnStopServer).setOnClickListener(v -> {
+            dialog.dismiss();
+            stopServer();
+        });
+        content.findViewById(R.id.btnWarpIp).setOnClickListener(v -> {
+            if (!serverOpen || !WarpClient.enabled(this)) {
+                toastWarp(T("Arranca el servidor y activa WARP para cambiar la IP.",
+                        "Start the server and enable WARP before changing the IP."));
+                return;
+            }
+            if (WarpClient.busy()) {
+                toastWarp(T("WARP está ocupado; espera un momento.",
+                        "WARP is busy; wait a moment."));
+                return;
+            }
+            if (!WarpClient.running()) {
+                toastWarp(T("WARP todavía no está activo.",
+                        "WARP is not active yet."));
+                return;
+            }
+            WarpClient.setEnabled(this, true);
+            toastWarp(T("Cambiando la IP de WARP", "Changing WARP IP"));
+            WarpClient.rotateAsync(this, this::warpDone);
+            dialog.dismiss();
+            pushYsyStatus();
+        });
+        content.findViewById(R.id.btnRuntimeVersion).setOnClickListener(v -> {
+            dialog.dismiss();
+            showRuntimeVersionPicker();
+        });
+        content.findViewById(R.id.btnUpdateRuntime).setOnClickListener(v -> {
+            dialog.dismiss();
+            startRuntimeUpdate();
+        });
+        content.findViewById(R.id.btnAppUpdate).setOnClickListener(v -> {
+            dialog.dismiss();
+            if (appUpdatePending) installAppUpdateNow();
+            else checkLauncherUpdate(true);
+        });
+        content.findViewById(R.id.btnOptions).setOnClickListener(v -> {
+            dialog.dismiss();
+            showOptionsDialog();
+        });
+        content.findViewById(R.id.btnReport).setOnClickListener(v -> {
+            dialog.dismiss();
+            reportProblem();
+        });
+        content.findViewById(R.id.btnControlsPanel).setOnClickListener(v -> {
+            dialog.dismiss();
+            setFullscreen(false);
+        });
+
+        dialog.show();
+    }
+
+    private void tintDot(View dot, int color) {
+        if (dot == null) return;
+        dot.setBackgroundTintList(ColorStateList.valueOf(color));
+    }
+
+    /** Refresca textos, puntos e interruptores de la hoja de controles. */
+    private void refreshControlsSheet(View root) {
+        if (root == null) return;
+        boolean server = serverOpen;
+        boolean warp = WarpClient.enabled(this);
+        boolean guard = WarpGuard.enabled(this);
+        boolean jbOn = AutoJb.enabled(this);
+        String jbPrompt = AutoJb.prompt(this).trim();
+        boolean jbActive = jbOn && !jbPrompt.isEmpty();
+
+        TextView summary = root.findViewById(R.id.ysySummary);
+        if (summary != null) {
+            String s = server ? T("Servidor activo", "Server running")
+                    : T("Servidor parado", "Server stopped");
+            s += " · " + (warp ? T("WARP activado", "WARP on") : T("WARP desactivado", "WARP off"));
+            if (guard) s += " · WarpGuard";
+            if (jbActive) s += " · Auto JB";
+            summary.setText(s);
         }
-        menu.show();
+        tintDot(root.findViewById(R.id.dotServer),
+                Color.parseColor(server ? "#4ADE80" : "#F87171"));
+        TextView txtServer = root.findViewById(R.id.txtServerState);
+        if (txtServer != null) txtServer.setText(server ? T("Activo", "Running") : T("Parado", "Stopped"));
+
+        tintDot(root.findViewById(R.id.dotWarp),
+                Color.parseColor(warp ? "#5EEAD4" : "#64748B"));
+        TextView txtWarp = root.findViewById(R.id.txtWarpState);
+        if (txtWarp != null) txtWarp.setText(warp ? T("Activado", "On") : T("Desactivado", "Off"));
+
+        tintDot(root.findViewById(R.id.dotGuard),
+                Color.parseColor(guard ? "#5EEAD4" : "#64748B"));
+        TextView txtGuard = root.findViewById(R.id.txtGuardState);
+        if (txtGuard != null) txtGuard.setText(guard ? T("Activado", "On") : T("Desactivado", "Off"));
+
+        MaterialSwitch swWarp = root.findViewById(R.id.swWarp);
+        if (swWarp != null && swWarp.isChecked() != warp) swWarp.setChecked(warp);
+        MaterialSwitch swGuard = root.findViewById(R.id.swGuard);
+        if (swGuard != null && swGuard.isChecked() != guard) swGuard.setChecked(guard);
+        MaterialSwitch swAutoJb = root.findViewById(R.id.swAutoJb);
+        if (swAutoJb != null && swAutoJb.isChecked() != jbOn) swAutoJb.setChecked(jbOn);
+
+        TextView txtAutoJb = root.findViewById(R.id.txtAutoJbState);
+        if (txtAutoJb != null) {
+            boolean ysyNight = (getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            int normalCol = Color.parseColor(ysyNight ? "#8FA0AD" : "#52615D");
+            int errCol = Color.parseColor(ysyNight ? "#F87171" : "#B3261E");
+            if (!jbOn) {
+                txtAutoJb.setText(T("Desactivado — sin prompt activo", "Off — no active prompt"));
+                txtAutoJb.setTextColor(normalCol);
+            } else if (jbPrompt.isEmpty()) {
+                txtAutoJb.setText(T("Activado — prompt vacío (no se inyecta nada)",
+                        "On — empty prompt (nothing injected)"));
+                txtAutoJb.setTextColor(errCol);
+            } else {
+                txtAutoJb.setText(T("Activado — prompt activo (", "On — active prompt (")
+                        + jbPrompt.length() + T(" caracteres)", " chars)"));
+                txtAutoJb.setTextColor(normalCol);
+            }
+        }
+
+        MaterialButton btnUpd = root.findViewById(R.id.btnUpdateRuntime);
+        if (btnUpd != null) {
+            boolean show = !BuildConfig.V2_LAB && updatePending && updateInstallable;
+            btnUpd.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) {
+                btnUpd.setText(T("Actualizar opencode ", "Update opencode ")
+                        + updInstalled + " -> " + updLatest);
+            }
+        }
+        MaterialButton btnApp = root.findViewById(R.id.btnAppUpdate);
+        if (btnApp != null) {
+            if (BuildConfig.V2_LAB) {
+                btnApp.setVisibility(View.GONE);
+            } else {
+                btnApp.setVisibility(View.VISIBLE);
+                btnApp.setText(appUpdatePending
+                        ? T("Nueva versión de la app ", "New app version ") + appUpdTag
+                                + T(" — Descargar", " — Download")
+                        : T("Buscar actualización de la app", "Check app update"));
+            }
+        }
+        MaterialButton btnPanel = root.findViewById(R.id.btnControlsPanel);
+        if (btnPanel != null) btnPanel.setVisibility(chatOnly() ? View.GONE : View.VISIBLE);
+    }
+
+    /** Editor del Auto JB: interruptor, prompt propio y presets locales. */
+    private void showAutoJbDialog() {
+        final BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View content = getLayoutInflater().inflate(R.layout.sheet_auto_jb, null);
+        dialog.setContentView(content);
+        styleShareSheet(dialog);
+
+        final MaterialSwitch sw = content.findViewById(R.id.swAutoJbEditor);
+        final EditText edt = content.findViewById(R.id.edtAutoJbPrompt);
+        final TextView warn = content.findViewById(R.id.txtAutoJbWarn);
+        final Spinner spin = content.findViewById(R.id.spinPreset);
+        final MaterialButton btnSavePreset = content.findViewById(R.id.btnSavePreset);
+        final MaterialButton btnDelete = content.findViewById(R.id.btnDeletePreset);
+        final MaterialButton btnCancel = content.findViewById(R.id.btnAutoJbCancel);
+        final MaterialButton btnSave = content.findViewById(R.id.btnAutoJbSave);
+
+        sw.setChecked(AutoJb.enabled(this));
+        edt.setText(AutoJb.prompt(this));
+
+        final java.util.List<String> presetNames = new ArrayList<>();
+        final java.util.List<String> presetPrompts = new ArrayList<>();
+        final ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, R.layout.item_preset_spinner, presetNames);
+        adapter.setDropDownViewResource(R.layout.item_preset_dropdown);
+        spin.setAdapter(adapter);
+
+        final Runnable[] reloadPresets = new Runnable[1];
+        reloadPresets[0] = () -> {
+            presetNames.clear();
+            presetPrompts.clear();
+            JSONArray arr = AutoJb.presets(this);
+            if (arr.length() == 0) {
+                presetNames.add(T("(sin definiciones)", "(no presets)"));
+                presetPrompts.add(null);
+                adapter.notifyDataSetChanged();
+                spin.setEnabled(false);
+                btnDelete.setEnabled(false);
+                return;
+            }
+            presetNames.add(T("Elegir definición…", "Choose preset…"));
+            presetPrompts.add(null);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                presetNames.add(o.optString("name", "?"));
+                presetPrompts.add(o.optString("prompt", ""));
+            }
+            adapter.notifyDataSetChanged();
+            spin.setEnabled(true);
+            btnDelete.setEnabled(true);
+            spin.setSelection(0);
+        };
+        reloadPresets[0].run();
+
+        final Runnable updateWarn = () -> {
+            boolean show = sw.isChecked() && edt.getText().toString().trim().isEmpty();
+            warn.setVisibility(show ? View.VISIBLE : View.GONE);
+        };
+        updateWarn.run();
+
+        spin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                if (pos <= 0 || pos >= presetPrompts.size()) return;
+                String p = presetPrompts.get(pos);
+                if (p != null) edt.setText(p);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        sw.setOnCheckedChangeListener((b, checked) -> updateWarn.run());
+        edt.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                updateWarn.run();
+            }
+        });
+
+        btnSavePreset.setOnClickListener(v -> {
+            final String p = edt.getText().toString();
+            if (p.trim().isEmpty()) {
+                toastWarp(T("Escribe el prompt antes de guardar.",
+                        "Write the prompt before saving."));
+                return;
+            }
+            final EditText nameIn = new EditText(this);
+            nameIn.setHint(T("Nombre de la definición", "Preset name"));
+            nameIn.setSingleLine(true);
+            nameIn.setTextColor(attrColor(com.google.android.material.R.attr.colorOnSurface));
+            int pad = dp(20);
+            android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+            wrap.setPadding(pad, dp(8), pad, 0);
+            wrap.addView(nameIn, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(T("Guardar definición", "Save preset"))
+                    .setView(wrap)
+                    .setPositiveButton(T("Guardar", "Save"), (d, w) -> {
+                        String name = nameIn.getText().toString().trim();
+                        if (name.isEmpty()) return;
+                        AutoJb.savePreset(this, name, p);
+                        reloadPresets[0].run();
+                        toastWarp(T("Definición guardada", "Preset saved"));
+                    })
+                    .setNegativeButton(T("Cancelar", "Cancel"), null)
+                    .show();
+        });
+
+        btnDelete.setOnClickListener(v -> {
+            int pos = spin.getSelectedItemPosition();
+            if (pos <= 0 || pos >= presetNames.size() || pos >= presetPrompts.size()
+                    || presetPrompts.get(pos) == null) {
+                toastWarp(T("Elige una definición para eliminar",
+                        "Choose a preset to delete"));
+                return;
+            }
+            String name = presetNames.get(pos);
+            AutoJb.deletePreset(this, name);
+            reloadPresets[0].run();
+            toastWarp(T("Definición eliminada: ", "Preset deleted: ") + name);
+        });
+
+        btnCancel.setOnClickListener(v -> {
+            dialog.dismiss();
+            showControlsSheet();
+        });
+        btnSave.setOnClickListener(v -> {
+            String p = edt.getText().toString();
+            boolean on = sw.isChecked();
+            AutoJb.setEnabled(this, on);
+            AutoJb.setPrompt(this, p);
+            AutoJb.apply(this);
+            pushYsyStatus();
+            if (on && p.trim().isEmpty()) {
+                toastWarp(T("Auto JB activado sin prompt: no se inyecta nada.",
+                        "Auto JB on with an empty prompt: nothing will be injected."));
+            } else if (on) {
+                toastWarp(T("Auto JB activo en AGENTS.md", "Auto JB active in AGENTS.md"));
+            } else {
+                toastWarp(T("Auto JB desactivado: bloque eliminado",
+                        "Auto JB off: block removed"));
+            }
+            dialog.dismiss();
+            showControlsSheet();
+        });
+
+        dialog.show();
     }
 
     /** Opciones de arranque y viga. Cada una trae su definicin (ES/EN);
@@ -4311,14 +4528,6 @@ public class MainActivity extends AppCompatActivity {
                 splash.animate().alpha(0f).setDuration(350)
                         .withEndAction(() -> {
                             splash.setVisibility(View.GONE);
-                            fabControls.setVisibility(fullscreen ? View.VISIBLE : View.GONE);
-                            if (fullscreen) {
-                                fabControls.post(() -> restoreFabPos());
-                                fabControls.setScaleX(0f);
-                                fabControls.setScaleY(0f);
-                                fabControls.animate().scaleX(1f).scaleY(1f)
-                                        .setStartDelay(100).setDuration(300).start();
-                            }
                             // Novedades y aviso de WARP: solo cuando OpenCode ya
                             // esta visible, nunca encima del splash.
                             new Handler(Looper.getMainLooper())
@@ -4763,8 +4972,6 @@ private void refreshAppUpdateBtn() {
                 full ? View.GONE : (advancedOpen ? View.VISIBLE : View.GONE));
         View logCard = findViewById(R.id.cardLog);
         if (logCard != null) logCard.setVisibility(vis);
-        fabControls.setVisibility(full && splashDone ? View.VISIBLE : View.GONE);
-        if (full && splashDone) fabControls.post(() -> restoreFabPos());
         // Chat-first radical: la web solo existe a pantalla completa; en el
         // panel no hay vista previa.
         cardWeb.setVisibility(full ? View.VISIBLE : View.GONE);
@@ -4772,15 +4979,14 @@ private void refreshAppUpdateBtn() {
         if (full) {
             web.onResume();
             web.resumeTimers();
-            restoreFabPos();
             if (web.getUrl() != null) {
                 injectEdgeCss();
                 scheduleFootbar();
             }
             // En el arranque el splash sigue visible: no se tapa con el aviso.
             if (splashDone) {
-                snack(T("Pantalla completa: el boton abre el menu",
-                        "Fullscreen: the button opens the menu"));
+                snack(T("Pantalla completa: el botón Ysy abre los controles",
+                        "Fullscreen: the Ysy button opens controls"));
             }
         }
     }
@@ -5496,15 +5702,10 @@ private void refreshAppUpdateBtn() {
                     "(function(){try{"
                     + "if(window.__ocTermShim)return 'ya';"
                     + "window.__ocTermShim=true;"
-                    + "function hasTerm(){var t=document.querySelector('[data-component=\"terminal\"]');if(!t)return false;var r=t.getBoundingClientRect();return r.width>0 && r.height>0 && t.offsetParent!==null;}"
                     + "function fixTerm(){var _tries=0;function _fix(){var t=document.querySelector('[data-component=\"terminal\"]');if(!t){if(_tries++<50)setTimeout(_fix,50);return;}if(t.__ocFixed)return;var c=t.querySelector('canvas');if(!c){if(_tries++<50)setTimeout(_fix,50);return;}t.__ocFixed=true;t.style.setProperty('padding-left','0px','important');t.style.setProperty('padding-right','0px','important');Object.defineProperty(t,'clientWidth',{get:function(){return t.offsetWidth+17;},configurable:true});var origFill=CanvasRenderingContext2D.prototype.fillRect;CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){var fs=this.fillStyle;if(typeof fs==='string'&&fs.indexOf('128, 128, 128')!==-1)return;return origFill.call(this,x,y,w,h);};var st=document.createElement('style');st.textContent='canvas{width:100% !important;}';document.head.appendChild(st);window.dispatchEvent(new Event('resize'));}setTimeout(_fix,100);}"
-                    + "function syncFab(){try{if(window.ocTerm)window.ocTerm.setFabVisible(!hasTerm());}catch(e){}fixTerm();}"
-                    + "var obs=new MutationObserver(syncFab);"
+                    + "var obs=new MutationObserver(fixTerm);"
                     + "obs.observe(document.documentElement,{childList:true,subtree:true});"
-                    + "syncFab();"
-                    + "setInterval(syncFab,500);"
-                    + "document.addEventListener('touchstart',syncFab,true);"
-                    + "document.addEventListener('touchend',syncFab,true);"
+                    + "fixTerm();"
                     + "var style=document.createElement('style');"
                     + "style.textContent='[data-component=\"terminal\"]{padding-left:4px!important;padding-right:4px!important;}';"
                     + "if(document.head)document.head.appendChild(style);"

@@ -1303,6 +1303,9 @@ public final class LocalToolbox {
             }
             f.setReadable(true, false);
         }
+        // Reaplica o bloco do Auto JB (se ligado) por cima das notas acabadas
+        // de escribir; se estiver desligado nao faz nada.
+        AutoJb.apply(ctx);
     }
 
     /** Extrae android.jar (stubs de la plataforma) a $PREFIX/share/android.jar

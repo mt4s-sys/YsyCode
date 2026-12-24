@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- YsyCode Midnight Teal (escuro), seguindo o sistema -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#5EEAD4</item>
+        <item name="colorOnPrimary">#04201D</item>
+        <item name="colorPrimaryContainer">#134E4A</item>
+        <item name="colorOnPrimaryContainer">#CCFBF1</item>
+        <item name="colorSecondary">#2DD4BF</item>
+        <item name="colorOnSecondary">#04201D</item>
+        <item name="colorSecondaryContainer">#123F3C</item>
+        <item name="colorOnSecondaryContainer">#CCFBF1</item>
+        <item name="colorTertiary">#14B8A6</item>
+        <item name="colorOnTertiary">#04201D</item>
+        <item name="colorSurface">#12161A</item>
+        <item name="colorOnSurface">#E6EDF3</item>
+        <item name="colorSurfaceVariant">#1A2026</item>
+        <item name="colorOnSurfaceVariant">#9AA7B4</item>
+        <item name="colorOutline">#64748B</item>
+        <item name="colorOutlineVariant">#232B33</item>
+        <item name="colorSurfaceContainerLowest">#07090B</item>
+        <item name="colorSurfaceContainerLow">#101418</item>
+        <item name="colorSurfaceContainer">#161B20</item>
+        <item name="colorSurfaceContainerHigh">#1B2228</item>
+        <item name="colorSurfaceContainerHighest">#212A32</item>
+        <item name="colorSurfaceBright">#232C34</item>
+        <item name="colorSurfaceDim">#0B0D10</item>
+        <item name="colorBackground">#0B0D10</item>
+        <item name="colorOnBackground">#E6EDF3</item>
+        <item name="colorError">#F87171</item>
+        <item name="colorOnError">#450A0A</item>
+        <item name="colorErrorContainer">#5B1A1A</item>
+        <item name="colorOnErrorContainer">#FECACA</item>
+        <item name="android:colorBackground">#0B0D10</item>
+        <item name="android:statusBarColor">#0B0D10</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#07090B</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/splash_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenAnimationDuration">600</item>
+    </style>
+</resources>

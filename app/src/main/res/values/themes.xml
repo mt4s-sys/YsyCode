@@ -1,11 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- YsyCode Paper (claro), seguindo o sistema -->
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
-        <!-- Fondo oscuro desde el primer fotograma: sin fogonazo blanco al abrir. -->
+        <item name="colorPrimary">#0F766E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#CCFBF1</item>
+        <item name="colorOnPrimaryContainer">#0B3B36</item>
+        <item name="colorSecondary">#0D9488</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#D5F5EF</item>
+        <item name="colorOnSecondaryContainer">#0B3B36</item>
+        <item name="colorTertiary">#14B8A6</item>
+        <item name="colorOnTertiary">#04201D</item>
+        <item name="colorSurface">#FBFDFC</item>
+        <item name="colorOnSurface">#0D1412</item>
+        <item name="colorSurfaceVariant">#EEF4F2</item>
+        <item name="colorOnSurfaceVariant">#4A5A56</item>
+        <item name="colorOutline">#7D8C8A</item>
+        <item name="colorOutlineVariant">#CFDCD9</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#F3F8F6</item>
+        <item name="colorSurfaceContainer">#EEF5F3</item>
+        <item name="colorSurfaceContainerHigh">#E9F0EE</item>
+        <item name="colorSurfaceContainerHighest">#E2EBE9</item>
+        <item name="colorSurfaceBright">#FBFDFC</item>
+        <item name="colorSurfaceDim">#E2EBE9</item>
+        <item name="colorBackground">#FBFDFC</item>
+        <item name="colorOnBackground">#0D1412</item>
+        <item name="colorError">#B3261E</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="colorErrorContainer">#F9DEDC</item>
+        <item name="colorOnErrorContainer">#410E0B</item>
+        <item name="android:colorBackground">#FBFDFC</item>
+        <item name="android:statusBarColor">#FBFDFC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#F2F7F5</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- Fundo escuro desde o primeiro fotograma: o splash e sempre escuro. -->
         <item name="android:windowBackground">@color/splash_bg</item>
-        <!-- Splash del sistema (Android 12+): mismo fondo + icono, enlaza con el splash interno. -->
         <item name="android:windowSplashScreenBackground">@color/splash_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="android:windowSplashScreenAnimationDuration">600</item>

@@ -201,17 +201,6 @@
     </LinearLayout>
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabControls"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:visibility="gone"
-        android:contentDescription="Controles"
-        app:fabSize="mini"
-        app:srcCompat="@android:drawable/ic_menu_manage" />
-
     <!-- Aviso de estado del launcher: cartel propio, oscuro y con fundido
          (el Snackbar de Material3 sale claro en modo oscuro y se desliza
          desde abajo, se ve cortado mientras entra).
@@ -257,7 +246,7 @@
                 android:layout_width="96dp"
                 android:layout_height="96dp"
                 android:src="@drawable/ic_logo"
-                android:contentDescription="OpenCode" />
+                android:contentDescription="YsyCode" />
 
             <TextView
                 android:id="@+id/splashTitle"
@@ -266,7 +255,9 @@
                 android:layout_marginTop="16dp"
                 android:text="@string/splash_title"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                android:textColor="@color/splash_text" />
+                android:textColor="@color/splash_text"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02" />
 
             <FrameLayout
                 android:id="@+id/splashProgressContainer"
@@ -280,7 +271,7 @@
                     android:id="@+id/splashProgressFill"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:background="#3b82f6" />
+                    android:background="@drawable/splash_progress_fill" />
             </FrameLayout>
 
             <TextView
@@ -290,7 +281,7 @@
                 android:layout_marginTop="8dp"
                 android:text="0%"
                 android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="#9ca3af" />
+                android:textColor="@color/splash_sub" />
 
             <TextView
                 android:id="@+id/splashToolboxHint"
@@ -300,7 +291,7 @@
                 android:gravity="center"
                 android:text=""
                 android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="#9ca3af" />
+                android:textColor="@color/splash_sub" />
 
             <TextView
                 android:id="@+id/splashStatus"

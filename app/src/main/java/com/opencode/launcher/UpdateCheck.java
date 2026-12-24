@@ -11,7 +11,7 @@ import org.json.JSONObject;
 public class UpdateCheck {
     private static final String TAG = "OC-Update";
     /** Repo donde se publican los APK del launcher (releases con .apk). */
-    public static final String LAUNCHER_REPO = "Dajeovv/opencode-android";
+    public static final String LAUNCHER_REPO = "mt4s-sys/YsyCode";
     /** Repo del binario opencode (mismo que usa la actividad). */
     public static final String OPENCODE_REPO = "sst/opencode";
 

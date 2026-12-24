@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="status_open">#2E7D32</color>
-    <color name="status_closed">#C62828</color>
-    <color name="status_unknown">#9E9E9E</color>
-    <color name="splash_bg">#131010</color>
+    <color name="status_open">#4ADE80</color>
+    <color name="status_closed">#F87171</color>
+    <color name="status_unknown">#94A3B8</color>
+    <!-- Splash YsyCode: sempre escuro (Midnight Teal) para nao piscar -->
+    <color name="splash_bg">#0B0D10</color>
+    <color name="splash_surface">#12161A</color>
     <color name="splash_accent">#5EEAD4</color>
+    <color name="splash_accent_deep">#14B8A6</color>
     <color name="splash_text">#E6EDF3</color>
     <color name="splash_sub">#9AA7B4</color>
+    <color name="ysy_dark_bg">#0B0D10</color>
+    <color name="ysy_dark_surface">#12161A</color>
+    <color name="ysy_dark_surface2">#171D22</color>
+    <color name="ysy_dark_surface3">#1F262D</color>
+    <color name="ysy_dark_border">#2A343D</color>
+    <color name="ysy_dark_text">#E6EDF3</color>
+    <color name="ysy_dark_muted">#8FA0AD</color>
+    <color name="ysy_accent">#5EEAD4</color>
+    <color name="ysy_accent_deep">#14B8A6</color>
+    <color name="ysy_accent_ink">#04201D</color>
 </resources>
