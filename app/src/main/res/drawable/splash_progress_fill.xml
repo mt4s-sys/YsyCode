@@ -4,7 +4,7 @@
         android:angle="0"
         android:startColor="#14B8A6"
         android:centerColor="#5EEAD4"
-        android:endColor="#99F6E4"
+        android:endColor="#B8FFF4"
         android:type="linear" />
-    <corners android:radius="8dp" />
+    <corners android:radius="999dp" />
 </shape>

@@ -1,5 +1,8 @@
 package com.opencode.launcher;
 
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.BroadcastReceiver;
@@ -19,12 +22,16 @@ import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.webkit.HttpAuthHandler;
 import android.webkit.JavascriptInterface;
@@ -156,6 +163,19 @@ public class MainActivity extends AppCompatActivity {
     private TextView splashProgressLabel;
     private TextView splashToolboxHint;
     private MaterialButton splashRetry;
+    private View splashOrbit;
+    private View splashHalo;
+    private TextView splashTitle;
+    private View splashTagline;
+    private View splashProgressWrap;
+    private View splashStatusPill;
+    private View splashStatusDot;
+    private View splashFooter;
+    private View splashProgressShimmer;
+    private ObjectAnimator splashShimmerAnim;
+    private ObjectAnimator splashHaloAnim;
+    private ObjectAnimator splashDotAnim;
+    private ValueAnimator splashBarAnim;
     private Runnable pendingRetry;
     private int retryAttempt = 0;
     private boolean splashDone = false;
@@ -333,15 +353,7 @@ public class MainActivity extends AppCompatActivity {
         splashStart = SystemClock.uptimeMillis();
         boxContent.setAlpha(0f);
         boxContent.setTranslationY(24f);
-        ImageView splashLogo = findViewById(R.id.splashLogo);
-        splashLogo.setScaleX(0.7f);
-        splashLogo.setScaleY(0.7f);
-        splashLogo.setAlpha(0f);
-        splashLogo.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                .setDuration(450).setInterpolator(new OvershootInterpolator(1.2f)).start();
-        findViewById(R.id.splashTitle).setAlpha(0f);
-        findViewById(R.id.splashTitle).animate().alpha(1f).setStartDelay(120)
-                .setDuration(350).start();
+        playSplashIntro();
         Handler splashHandler = new Handler(Looper.getMainLooper());
         if (LocalRuntime.available(this)) {
             // Runtime local: el splash (logo + cargando) aguanta hasta que el
@@ -1375,6 +1387,10 @@ public class MainActivity extends AppCompatActivity {
         // Nueva pasada: la barra vuelve a cero y solo puede avanzar. El
         // toolbox sigue en segundo plano y no debe hacerla retroceder.
         splashProgressPct = 0;
+        if (splashBarAnim != null) {
+            splashBarAnim.cancel();
+            splashBarAnim = null;
+        }
         if (splashProgressFill != null) {
             android.view.ViewGroup.LayoutParams lp = splashProgressFill.getLayoutParams();
             lp.width = 0;
@@ -3240,6 +3256,9 @@ public class MainActivity extends AppCompatActivity {
         setLangText(R.id.txtLog, T("Listo. Pulsa Iniciar y abrir.", "Ready. Press Start and open."));
         setLangText(R.id.txtStatus, T("Servidor ?", "Server ?"));
         setLangText(R.id.splashRetry, T("Reintentar", "Retry"));
+        styleSplashTitle();
+        setLangText(R.id.splashTagline, T("Agente local · Warp Guard", "Local agent · Warp Guard"));
+        setLangText(R.id.splashFooter, T("Baseado em OpenCode · MIT", "Based on OpenCode · MIT"));
         refreshUpdateBtn();
         // Renombra el canal del agente al idioma actual sin esperar a que
         // llegue un aviso (createNotificationChannel actualiza el existente).
@@ -3442,127 +3461,22 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    /** Aviso de update: compara instalada vs ultima de GitHub (cache 24h).
-     *  Con runtime empaquetado el binario externo se instala en files/runtime. */
+    /** YsyCode: sin avisos automaticos de actualizacion del runtime.
+     *  Solo se limpia cualquier notificacion vieja que siguiera visible;
+     *  las versiones se eligen manualmente desde el panel. */
     private void checkForUpdate(boolean verbose) {
-        if (!LocalToolbox.complete(this)) return; // no notificar hasta que las herramientas esten listas
-        final boolean local = LocalRuntime.available(this);
-        final String activeVer = LocalRuntime.activeVersion(this);
-        final String runtimeKey = local ? "local:" + activeVer : "termux";
-        android.content.SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
-        long ts = p.getLong("upd_ts", 0);
-        boolean fresh = p.getInt("upd_v", 0) == 5
-                && !p.getString("upd_installed", "").isEmpty()
-                && !p.getString("upd_latest", "").isEmpty()
-                && runtimeKey.equals(p.getString("upd_runtime", ""))
-                && System.currentTimeMillis() - ts < 24L * 3600 * 1000;
-        if (fresh && !verbose) {
-            updatePending = p.getBoolean("upd_pending", false);
-            updateInstallable = BuildConfig.V2 || !local;
-            updInstalled = p.getString("upd_installed", "");
-            updLatest = p.getString("upd_latest", "");
-            refreshUpdateBtn();
-            if (updatePending) snack(local
-                    ? bundledUpdateText(updInstalled, updLatest)
-                    : T("Actualizacion disponible: ", "Update available: ")
-                            + updInstalled + " -> " + updLatest);
-            maybeNotifyOpencode(updatePending, updInstalled, updLatest);
-            return;
-        }
-        new Thread(() -> {
-            synchronized (updDbg) {
-                updDbg.setLength(0);
-                updDbg.append("local=").append(activeVer);
-                updDbg.append(" arch=").append(hasAllFilesAccess() ? "ok" : "sin-acceso");
-            }
-            android.util.Log.d("OC-Update", "check hilo: local=" + local
-                    + " arch=" + hasAllFilesAccess());
-            String installed = local ? activeVer : queryInstalledVersion();
-            String latest = UpdateCheck.latestOpencode();
-            boolean pending = installed != null && latest != null
-                    && cmpVer(latest, installed) > 0;
-            // Solo se da por buena la comprobacion si se pudo preguntar a
-            // GitHub. Si la llamada falla (sin red, limite de la API) no se
-            // guarda la marca de tiempo: si se guardara, la app creeria
-            // haber comprobado hace un momento y no volveria a preguntar
-            // en 24 h, con lo que un aviso de actualizacion real se
-            // quedaria sin mostrar hasta el dia siguiente.
-            boolean ok = latest != null && !latest.isEmpty();
-            android.content.SharedPreferences.Editor ed =
-                    getSharedPreferences("app", MODE_PRIVATE).edit()
-                            .putInt("upd_v", 5)
-                            .putString("upd_runtime", runtimeKey)
-                            .putBoolean("upd_pending", pending)
-                            .putString("upd_installed", installed != null ? installed : "")
-                            .putString("upd_latest", latest != null ? latest : "");
-            if (ok) {
-                ed.putLong("upd_ts", System.currentTimeMillis());
-            } else {
-                // Se invalida la marca para que la proxima comprobacion
-                // vuelva a preguntar.
-                ed.putLong("upd_ts", 0);
-            }
-            ed.apply();
-            android.util.Log.d("OC-Update", "check: inst=" + installed
-                    + " latest=" + latest + " pendiente=" + pending
-                    + (ok ? "" : " (consulta fallida, se reintentara)"));
-            runOnUiThread(() -> {
-                updatePending = pending;
-                updateInstallable = BuildConfig.V2 || !local;
-                updInstalled = installed != null ? installed : "";
-                updLatest = latest != null ? latest : "";
-                refreshUpdateBtn();
-                maybeNotifyOpencode(pending, updInstalled, updLatest);
-                synchronized (updDbg) {
-                    log("Update-check: " + updDbg + " inst=[" + updInstalled
-                            + "] latest=[" + updLatest + "] pendiente=" + pending);
-                    // Espejo a /sdcard para depurar por adb (mismo patron que update.progress).
-                    try {
-                        java.io.File d = new java.io.File(
-                                android.os.Environment.getExternalStorageDirectory(),
-                                ".opencode-android");
-                        d.mkdirs();
-                        try (java.io.FileWriter w = new java.io.FileWriter(
-                                new java.io.File(d, "update-check.log"), false)) {
-                            w.write("Update-check: " + updDbg + " inst=[" + updInstalled
-                                    + "] latest=[" + updLatest + "] pendiente=" + pending + "\n");
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-                if (verbose) {
-                    if (installed == null || latest == null)
-                        snack(local
-                                ? T("No se pudo comprobar (sin red)",
-                                        "Could not check (no network)")
-                                : T("No se pudo comprobar (sin red o sin Termux)",
-                                        "Could not check (no network or no Termux)"));
-                    else if (pending)
-                        snack(local
-                                ? bundledUpdateText(installed, latest)
-                                : T("Actualizacion disponible: ", "Update available: ")
-                                        + installed + "  " + latest);
-                    else
-                        snack(T("Ests al da (", "Up to date (") + installed + ")");
-                } else if (pending) {
-                    snack(local
-                            ? bundledUpdateText(installed, latest)
-                            : T("Actualizacion disponible: ", "Update available: ")
-                                    + installed + "  " + latest);
-                }
-            });
-        }).start();
+        cancelRuntimeUpdateNotice();
     }
 
-    private String bundledUpdateText(String installed, String latest) {
-        // Si el aviso no esta en la bandeja no se puede decir "toca la
-        // notificacion": se indica como instalarlo de verdad.
-        String como = isNotificationActive(ServerWatch.NID_OC)
-                ? T(" disponible; toca la notificacion para instalarla",
-                        " available; tap the notification to install it")
-                : T(" disponible; instalalo desde el men de la app",
-                        " available; install it from the app menu");
-        return T("OpenCode ", "OpenCode ") + installed + " -> " + latest + como;
+    private void cancelRuntimeUpdateNotice() {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                    getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(ServerWatch.NID_OC);
+            getSharedPreferences("app", MODE_PRIVATE).edit()
+                    .remove("upd_notified").apply();
+        } catch (Exception ignored) {
+        }
     }
 
     /** Version instalada: 1) el propio servidor la dice en /global/health
@@ -3818,10 +3732,6 @@ public class MainActivity extends AppCompatActivity {
             dialog.dismiss();
             showRuntimeVersionPicker();
         });
-        content.findViewById(R.id.btnUpdateRuntime).setOnClickListener(v -> {
-            dialog.dismiss();
-            startRuntimeUpdate();
-        });
         content.findViewById(R.id.btnAppUpdate).setOnClickListener(v -> {
             dialog.dismiss();
             if (appUpdatePending) installAppUpdateNow();
@@ -3910,15 +3820,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        MaterialButton btnUpd = root.findViewById(R.id.btnUpdateRuntime);
-        if (btnUpd != null) {
-            boolean show = !BuildConfig.V2_LAB && updatePending && updateInstallable;
-            btnUpd.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) {
-                btnUpd.setText(T("Actualizar opencode ", "Update opencode ")
-                        + updInstalled + " -> " + updLatest);
-            }
-        }
         MaterialButton btnApp = root.findViewById(R.id.btnAppUpdate);
         if (btnApp != null) {
             if (BuildConfig.V2_LAB) {
@@ -4511,10 +4412,136 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** Funde el splash y hace entrar el contenido desde abajo (una sola vez). */
+    /** Entrada coreografada do splash: fundo, orbitas, logo, titulo, barra,
+     *  pilula de status e rodape entram em sequencia. */
+    private void playSplashIntro() {
+        splashOrbit = findViewById(R.id.splashOrbit);
+        splashHalo = findViewById(R.id.splashHalo);
+        splashTitle = findViewById(R.id.splashTitle);
+        splashTagline = findViewById(R.id.splashTagline);
+        splashProgressWrap = findViewById(R.id.splashProgressWrap);
+        splashStatusPill = findViewById(R.id.splashStatusPill);
+        splashStatusDot = findViewById(R.id.splashStatusDot);
+        splashFooter = findViewById(R.id.splashFooter);
+        splashProgressShimmer = findViewById(R.id.splashProgressShimmer);
+        ImageView logo = findViewById(R.id.splashLogo);
+        styleSplashTitle();
+
+        View backdrop = findViewById(R.id.splashBackdrop);
+        backdrop.setAlpha(0f);
+        backdrop.animate().alpha(1f).setDuration(520).start();
+
+        prepSplashIntro(splashOrbit, 0.78f, 0);
+        prepSplashIntro(splashHalo, 0.88f, 0);
+        prepSplashIntro(logo, 0.62f, 14);
+        prepSplashIntro(splashTitle, 1f, 16);
+        prepSplashIntro(splashTagline, 1f, 12);
+        prepSplashIntro(splashProgressWrap, 1f, 10);
+        prepSplashIntro(splashStatusPill, 1f, 10);
+        prepSplashIntro(splashFooter, 1f, 8);
+
+        DecelerateInterpolator dec = new DecelerateInterpolator();
+        splashOrbit.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(40).setDuration(680).setInterpolator(dec).start();
+        splashHalo.animate().alpha(0.72f).scaleX(1f).scaleY(1f)
+                .setStartDelay(90).setDuration(540).setInterpolator(dec)
+                .withEndAction(() -> {
+                    if (splashDone || splashHalo == null) return;
+                    splashHaloAnim = ObjectAnimator.ofPropertyValuesHolder(splashHalo,
+                            PropertyValuesHolder.ofFloat("alpha", 0.72f, 0.30f),
+                            PropertyValuesHolder.ofFloat("scaleX", 0.94f, 1.09f),
+                            PropertyValuesHolder.ofFloat("scaleY", 0.94f, 1.09f));
+                    splashHaloAnim.setDuration(1700);
+                    splashHaloAnim.setRepeatMode(ValueAnimator.REVERSE);
+                    splashHaloAnim.setRepeatCount(ValueAnimator.INFINITE);
+                    splashHaloAnim.setInterpolator(new LinearInterpolator());
+                    splashHaloAnim.start();
+                }).start();
+        logo.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setStartDelay(110).setDuration(580)
+                .setInterpolator(new OvershootInterpolator(1.15f)).start();
+        splashTitle.animate().alpha(1f).translationY(0f)
+                .setStartDelay(220).setDuration(420).setInterpolator(dec).start();
+        splashTagline.animate().alpha(1f).translationY(0f)
+                .setStartDelay(290).setDuration(420).setInterpolator(dec).start();
+        splashProgressWrap.animate().alpha(1f).translationY(0f)
+                .setStartDelay(350).setDuration(420).setInterpolator(dec).start();
+        splashStatusPill.animate().alpha(1f).translationY(0f)
+                .setStartDelay(420).setDuration(420).setInterpolator(dec).start();
+        splashFooter.animate().alpha(1f).translationY(0f)
+                .setStartDelay(520).setDuration(480).setInterpolator(dec).start();
+
+        if (splashStatusDot != null) {
+            splashStatusDot.setAlpha(1f);
+            splashDotAnim = ObjectAnimator.ofFloat(splashStatusDot, "alpha", 1f, 0.35f);
+            splashDotAnim.setDuration(850);
+            splashDotAnim.setStartDelay(620);
+            splashDotAnim.setRepeatMode(ValueAnimator.REVERSE);
+            splashDotAnim.setRepeatCount(ValueAnimator.INFINITE);
+            splashDotAnim.setInterpolator(new LinearInterpolator());
+            splashDotAnim.start();
+        }
+        if (splashProgressContainer != null && splashProgressShimmer != null) {
+            splashProgressContainer.post(() -> {
+                if (splashDone || splashProgressContainer == null
+                        || splashProgressShimmer == null) return;
+                int w = splashProgressContainer.getWidth();
+                if (w <= 0) return;
+                splashProgressShimmer.setTranslationX(-w);
+                splashShimmerAnim = ObjectAnimator.ofFloat(
+                        splashProgressShimmer, "translationX", -w, (float) w);
+                splashShimmerAnim.setDuration(1500);
+                splashShimmerAnim.setStartDelay(420);
+                splashShimmerAnim.setRepeatCount(ValueAnimator.INFINITE);
+                splashShimmerAnim.setInterpolator(new LinearInterpolator());
+                splashShimmerAnim.start();
+            });
+        }
+    }
+
+    private void prepSplashIntro(View v, float scale, int dyDp) {
+        if (v == null) return;
+        v.setAlpha(0f);
+        v.setScaleX(scale);
+        v.setScaleY(scale);
+        if (dyDp > 0) v.setTranslationY(dp(dyDp));
+    }
+
+    /** Wordmark "YsyCode": "Ysy" em teal e "Code" no tom claro. */
+    private void styleSplashTitle() {
+        if (splashTitle == null) return;
+        SpannableString ss = new SpannableString("YsyCode");
+        ss.setSpan(new ForegroundColorSpan(Color.parseColor("#5EEAD4")),
+                0, 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ss.setSpan(new ForegroundColorSpan(Color.parseColor("#E6EDF3")),
+                3, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        splashTitle.setText(ss);
+    }
+
+    private void stopSplashAnimations() {
+        if (splashShimmerAnim != null) {
+            splashShimmerAnim.cancel();
+            splashShimmerAnim = null;
+        }
+        if (splashHaloAnim != null) {
+            splashHaloAnim.cancel();
+            splashHaloAnim = null;
+        }
+        if (splashDotAnim != null) {
+            splashDotAnim.cancel();
+            splashDotAnim = null;
+        }
+        if (splashBarAnim != null) {
+            splashBarAnim.cancel();
+            splashBarAnim = null;
+        }
+    }
+
+    /** Funde o splash e hace entrar el contenido desde abajo (una sola vez). */
     private void hideSplash() {
         if (splashDone) return;
         splashDone = true;
+        stopSplashAnimations();
         retryAttempt = 0;
         if (pendingRetry != null) {
             new Handler(Looper.getMainLooper()).removeCallbacks(pendingRetry);
@@ -4574,9 +4601,29 @@ public class MainActivity extends AppCompatActivity {
         if (splashProgressContainer == null || splashProgressFill == null) return;
         int w = splashProgressContainer.getWidth();
         if (w == 0) return;
-        android.view.ViewGroup.LayoutParams lp = splashProgressFill.getLayoutParams();
-        lp.width = (int) (w * splashProgressPct / 100.0);
-        splashProgressFill.setLayoutParams(lp);
+        final int target = (int) Math.round(w * splashProgressPct / 100.0);
+        if (splashBarAnim != null) {
+            splashBarAnim.cancel();
+            splashBarAnim = null;
+        }
+        int cur = splashProgressFill.getLayoutParams().width;
+        if (cur < 0) cur = 0;
+        if (target <= cur) {
+            android.view.ViewGroup.LayoutParams lp = splashProgressFill.getLayoutParams();
+            lp.width = target;
+            splashProgressFill.setLayoutParams(lp);
+            return;
+        }
+        splashBarAnim = ValueAnimator.ofInt(cur, target);
+        splashBarAnim.setDuration(Math.min(520, 200 + (target - cur) / 2));
+        splashBarAnim.setInterpolator(new DecelerateInterpolator());
+        splashBarAnim.addUpdateListener(a -> {
+            if (splashProgressFill == null) return;
+            android.view.ViewGroup.LayoutParams lp = splashProgressFill.getLayoutParams();
+            lp.width = (int) a.getAnimatedValue();
+            splashProgressFill.setLayoutParams(lp);
+        });
+        splashBarAnim.start();
     }
 
     /**
@@ -4607,62 +4654,6 @@ private void refreshUpdateBtn() {
                     == android.content.pm.PackageManager.PERMISSION_GRANTED;
         } catch (Exception e) {
             return false;
-        }
-    }
-
-    /** Esta la notificacion con ese id todavia en la bandeja?
-     *
-     *  Se usa para saber si el aviso de actualizacion sigue visible: si el
-     *  usuario lo descarto, hay que volver a publicarlo mientras la version
-     *  pendiente no este instalada. */
-    private boolean isNotificationActive(int id) {
-        try {
-            android.app.NotificationManager nm = (android.app.NotificationManager)
-                    getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return false;
-            android.service.notification.StatusBarNotification[] active =
-                    nm.getActiveNotifications();
-            if (active == null) return false;
-            for (android.service.notification.StatusBarNotification n : active) {
-                if (n != null && n.getId() == id) return true;
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
-    }
-
-    private void maybeNotifyOpencode(boolean pending, String installed, String latest) {
-        try {
-            android.app.NotificationManager nm = (android.app.NotificationManager)
-                    getSystemService(Context.NOTIFICATION_SERVICE);
-            if (!pending || latest == null || latest.isEmpty()) {
-                // Sin datos (red caida) no significa "no hay update": no borrar el aviso.
-                if (!pending && latest != null && !latest.isEmpty() && nm != null)
-                    nm.cancel(ServerWatch.NID_OC);
-                return;
-            }
-            android.content.SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
-            // El aviso se daba por bueno solo con la marca upd_notified, asi
-            // que si la notificacion se descartaba (o el sistema la
-            // quitaba) no volvia a aparecer nunca: el chip decia "toca la
-            // notificacion" sin haber ninguna. Ahora se vuelve a publicar
-            // mientras la version pendiente no este instalada.
-            if (latest.equals(p.getString("upd_notified", ""))
-                    && !isNotificationActive(ServerWatch.NID_OC)) {
-                p.edit().remove("upd_notified").apply();
-            }
-            if (latest.equals(p.getString("upd_notified", ""))) return;
-            String text = installed + " -> " + latest + (LocalRuntime.available(this)
-                    ? T(": toca para descargar e instalar",
-                            ": tap to download and install")
-                    : T(": abre la app para instalarla", ": open the app to install it"));
-            if (ServerWatch.notifyOpenCodeUpdate(this,
-                    T("Actualizacion de opencode", "opencode update"), text, latest)) {
-                p.edit().putString("upd_notified", latest).apply();
-            } else {
-                askNotifPermission();
-            }
-        } catch (Exception ignored) {
         }
     }
 
@@ -4765,16 +4756,10 @@ private void refreshUpdateBtn() {
             runOnUiThread(() -> {
                 applyLauncherCache(tag, url);
                 if (verbose) {
-                    // Al pulsar "Buscar actualizacion" se mira lo que hay
-                    // pendiente de instalar, no solo el APK del launcher:
-                    // el runtime de opencode tambien se actualiza por su
-                    // cuenta y es lo que suele estar pendiente.
                     if (appUpdatePending) {
                         snack(T("App ", "App ") + appUpdTag
                                 + T(" disponible; toca la notificacion para instalarla",
                                         " available; tap the notification to install it"));
-                    } else if (updatePending) {
-                        snack(bundledUpdateText(updInstalled, updLatest));
                     } else {
                         snack(T("No hay actualizaciones", "No updates available"));
                     }
@@ -5646,6 +5631,7 @@ private void refreshAppUpdateBtn() {
     @Override
     protected void onDestroy() {
         stopProgressPoll();
+        stopSplashAnimations();
         try {
             if (runtimeRestartReceiver != null) {
                 unregisterReceiver(runtimeRestartReceiver);
