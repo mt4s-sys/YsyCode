@@ -9,9 +9,12 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,6 +22,9 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.InputType;
@@ -431,6 +437,8 @@ public class MainActivity extends AppCompatActivity {
         }
         pendingShare = parseShareIntent(getIntent());
         pendingSessionId = getIntent().getStringExtra("session_id");
+        handleShortcutIntent(getIntent());
+        syncLauncherShortcuts();
         if (pendingShare == null) {
             autoOpenIfRunning();
         } else {
@@ -553,6 +561,13 @@ public class MainActivity extends AppCompatActivity {
                             if (HOST.equals(fhost) || "localhost".equalsIgnoreCase(fhost)) {
                                 WebResourceResponse font = ysyFontResponse(path);
                                 if (font != null) return font;
+                            }
+                        }
+                        if (path.startsWith("/ysy-assets/")) {
+                            String ahost = u.getHost();
+                            if (HOST.equals(ahost) || "localhost".equalsIgnoreCase(ahost)) {
+                                WebResourceResponse asset = ysyAssetResponse(path);
+                                if (asset != null) return asset;
                             }
                         }
                         String host = u.getHost();
@@ -1002,11 +1017,110 @@ public class MainActivity extends AppCompatActivity {
                 enterChatBlocking();
             }
         }
+        handleShortcutIntent(intent);
         PendingShare share = parseShareIntent(intent);
         if (share != null) {
             pendingShare = share;
             showShareDialog();
         }
+    }
+
+    /** Atajos de launcher (long-press en el icono de YsyCode). */
+    private String pendingShortcut;
+
+    private void syncLauncherShortcuts() {
+        try {
+            ShortcutManager sm = getSystemService(ShortcutManager.class);
+            if (sm == null) return;
+            if (sm.isRateLimited()) {
+                Log.d("OpenCode", "shortcuts: rate limited");
+                return;
+            }
+            List<ShortcutInfo> list = new ArrayList<>();
+            list.add(ysyShortcut(sm, "new_chat",
+                    getString(R.string.shortcut_new_chat),
+                    "Abrir um chat novo no YsyCode",
+                    "com.opencode.launcher.ysy.NEW_CHAT"));
+            list.add(ysyShortcut(sm, "controls",
+                    getString(R.string.shortcut_controls),
+                    "Abrir os controles do YsyCode",
+                    "com.opencode.launcher.ysy.CONTROLS"));
+            list.add(ysyShortcut(sm, "auto_jb",
+                    getString(R.string.shortcut_auto_jb),
+                    "Editar o Auto JB",
+                    "com.opencode.launcher.ysy.AUTO_JB"));
+            sm.setDynamicShortcuts(list);
+        } catch (Exception e) {
+            Log.w("OpenCode", "shortcuts: " + e);
+        }
+    }
+
+    private ShortcutInfo ysyShortcut(ShortcutManager sm, String id, String label,
+            String longLabel, String action) {
+        Intent i = new Intent(this, MainActivity.class);
+        i.setAction(action);
+        i.putExtra("ysy_shortcut", id);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return new ShortcutInfo.Builder(this, id)
+                .setShortLabel(label)
+                .setLongLabel(longLabel)
+                .setIcon(Icon.createWithResource(this, R.drawable.ic_shortcut_ysy))
+                .setIntent(i)
+                .build();
+    }
+
+    private void handleShortcutIntent(Intent intent) {
+        if (intent == null) return;
+        String sc = intent.getStringExtra("ysy_shortcut");
+        if (sc == null || sc.isEmpty()) return;
+        try {
+            intent.removeExtra("ysy_shortcut");
+        } catch (Exception ignored) {
+        }
+        if ("new_chat".equals(sc)) {
+            pendingSessionId = null;
+            if (serverOpen && web != null && web.getUrl() != null) {
+                setFullscreen(true);
+                webLoad(URL);
+            } else if (splashDone) {
+                enterChatBlocking();
+            } else {
+                pendingShortcut = "new_chat";
+            }
+            return;
+        }
+        if ("controls".equals(sc) || "auto_jb".equals(sc)) {
+            if (splashDone) {
+                if ("controls".equals(sc)) showControlsSheet();
+                else showAutoJbDialog();
+            } else {
+                pendingShortcut = sc;
+            }
+        }
+    }
+
+    /** Vibração curta e discreta para os controles nativos (YsyCode). */
+    private void ysyHaptic(int ms, int amplitude) {
+        try {
+            Vibrator v;
+            if (Build.VERSION.SDK_INT >= 31) {
+                VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                v = vm != null ? vm.getDefaultVibrator() : null;
+            } else {
+                v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (v == null || !v.hasVibrator()) return;
+            v.vibrate(VibrationEffect.createOneShot(ms, amplitude));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void ysyTapHaptic() {
+        ysyHaptic(12, 150);
+    }
+
+    private void ysySheetHaptic() {
+        ysyHaptic(18, 190);
     }
 
     @Override
@@ -2253,10 +2367,16 @@ public class MainActivity extends AppCompatActivity {
     /** Puente del boton "Ysy" del header web: abre la hoja de controles. */
     private class YsyBridge {
         @JavascriptInterface
+        public void tap() {
+            runOnUiThread(MainActivity.this::ysyTapHaptic);
+        }
+
+        @JavascriptInterface
         public void openControls() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                showControlsSheet();
+                ysyTapHaptic();
+                showControlsSheetInternal();
             });
         }
 
@@ -2932,6 +3052,42 @@ public class MainActivity extends AppCompatActivity {
                     200, "OK", h, new ByteArrayInputStream(data));
         } catch (Exception e) {
             log("ysy font " + name + ": " + e);
+            return null;
+        }
+    }
+
+    /** Assets Ysy servidos por el launcher (logo del empty state, etc.). */
+    private final Map<String, byte[]> ysyAssetCache = new HashMap<>();
+
+    private WebResourceResponse ysyAssetResponse(String path) {
+        String name = null;
+        String mime = "application/octet-stream";
+        if ("/ysy-assets/ysy-logo.png".equals(path)) {
+            name = "ysy-logo.png";
+            mime = "image/png";
+        }
+        if (name == null) return null;
+        try {
+            byte[] data;
+            synchronized (ysyAssetCache) {
+                data = ysyAssetCache.get(name);
+                if (data == null) {
+                    try (InputStream in = getAssets().open(name)) {
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        data = out.toByteArray();
+                        ysyAssetCache.put(name, data);
+                    }
+                }
+            }
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "public, max-age=31536000, immutable");
+            return new WebResourceResponse(mime, null,
+                    200, "OK", h, new ByteArrayInputStream(data));
+        } catch (Exception e) {
+            log("ysy asset " + name + ": " + e);
             return null;
         }
     }
@@ -3647,8 +3803,13 @@ public class MainActivity extends AppCompatActivity {
         android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
     }
 
-    /** Hoja de controles YsyCode (sustituye al antiguo PopupMenu del FAB). */
     private void showControlsSheet() {
+        ysySheetHaptic();
+        showControlsSheetInternal();
+    }
+
+    /** Hoja de controles YsyCode (sustituye al antiguo PopupMenu del FAB). */
+    private void showControlsSheetInternal() {
         final BottomSheetDialog dialog = new BottomSheetDialog(this);
         View content = getLayoutInflater().inflate(R.layout.sheet_controls, null);
         dialog.setContentView(content);
@@ -3838,6 +3999,7 @@ public class MainActivity extends AppCompatActivity {
 
     /** Editor del Auto JB: interruptor, prompt propio y presets locales. */
     private void showAutoJbDialog() {
+        ysySheetHaptic();
         final BottomSheetDialog dialog = new BottomSheetDialog(this);
         View content = getLayoutInflater().inflate(R.layout.sheet_auto_jb, null);
         dialog.setContentView(content);
@@ -4551,29 +4713,72 @@ public class MainActivity extends AppCompatActivity {
         // Tiempo minimo en pantalla para que no parpadee.
         long wait = Math.max(0, 900 - (SystemClock.uptimeMillis() - splashStart));
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            // Transicao splash -> app: o splash cresce e some enquanto o app
+            // entra com fade + micro escala (sem salto seco).
+            if (cardWeb != null && cardWeb.getVisibility() == View.VISIBLE) {
+                cardWeb.animate().cancel();
+                cardWeb.setAlpha(0f);
+                cardWeb.setScaleX(0.975f);
+                cardWeb.setScaleY(0.975f);
+                cardWeb.setTranslationY(dp(10));
+                cardWeb.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                        .setStartDelay(40).setDuration(480)
+                        .setInterpolator(new DecelerateInterpolator()).start();
+            }
             if (splash != null) {
-                splash.animate().alpha(0f).setDuration(350)
+                splash.animate().alpha(0f).scaleX(1.035f).scaleY(1.035f)
+                        .setDuration(420)
+                        .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(() -> {
                             splash.setVisibility(View.GONE);
-                            // Novedades y aviso de WARP: solo cuando OpenCode ya
-                            // esta visible, nunca encima del splash.
-                            new Handler(Looper.getMainLooper())
-                                    .postDelayed(MainActivity.this::maybeShowChangelog, 350);
-                            if (pendingSplashSnack != null) {
-                                String message = pendingSplashSnack;
-                                pendingSplashSnack = null;
-                                // El aviso de pantalla completa caduca si ya se volvio al panel.
-                                if (message.startsWith("Pantalla completa") && !fullscreen) return;
-                                new Handler(Looper.getMainLooper())
-                                        .postDelayed(() -> showStatusChip(message), 180);
-                            }
+                            splash.setAlpha(1f);
+                            splash.setScaleX(1f);
+                            splash.setScaleY(1f);
+                            afterSplashHidden();
                         }).start();
+            } else {
+                new Handler(Looper.getMainLooper())
+                        .postDelayed(this::afterSplashHidden, 420);
             }
             if (!chatOnly()) {
                 boxContent.animate().alpha(1f).translationY(0f)
                         .setDuration(400).setInterpolator(new DecelerateInterpolator()).start();
             }
         }, wait);
+    }
+
+    /** Lo que se muestra justo cuando el splash ya no tapa la app. */
+    private void afterSplashHidden() {
+        if (isFinishing() || isDestroyed()) return;
+        // Novedades y aviso de WARP: solo cuando OpenCode ya
+        // esta visible, nunca encima del splash.
+        new Handler(Looper.getMainLooper())
+                .postDelayed(MainActivity.this::maybeShowChangelog, 350);
+        if (pendingSplashSnack != null) {
+            String message = pendingSplashSnack;
+            pendingSplashSnack = null;
+            // El aviso de pantalla completa caduca si ya se volvio al panel.
+            if (!(message.startsWith("Pantalla completa") && !fullscreen)) {
+                new Handler(Looper.getMainLooper())
+                        .postDelayed(() -> showStatusChip(message), 180);
+            }
+        }
+        if (pendingShortcut != null) {
+            String sc = pendingShortcut;
+            pendingShortcut = null;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if ("new_chat".equals(sc)) {
+                    if (serverOpen && web != null && web.getUrl() != null) {
+                        setFullscreen(true);
+                        webLoad(URL);
+                    } else {
+                        enterChatBlocking();
+                    }
+                } else if ("controls".equals(sc)) showControlsSheet();
+                else if ("auto_jb".equals(sc)) showAutoJbDialog();
+            }, 180);
+        }
     }
 
     private void setSplashStatus(String m) {
@@ -5041,6 +5246,9 @@ private void refreshAppUpdateBtn() {
             + "}";
 
     private void injectEdgeCss() {
+        // La UI v2 ya trae su propio CSS; el edge-css v1 escondia las
+        // scrollbars e achatava o layout sem beneficio no V2.
+        if (BuildConfig.V2) return;
         try {
             web.evaluateJavascript(
                     "(function(){var s=document.getElementById('oc-edge');"

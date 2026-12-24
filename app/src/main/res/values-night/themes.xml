@@ -2,6 +2,8 @@
 <resources>
     <!-- YsyCode Midnight Teal (escuro), seguindo o sistema -->
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="fontFamily">@font/ysy_sans</item>
+        <item name="android:fontFamily">@font/ysy_sans</item>
         <item name="colorPrimary">#5EEAD4</item>
         <item name="colorOnPrimary">#04201D</item>
         <item name="colorPrimaryContainer">#134E4A</item>

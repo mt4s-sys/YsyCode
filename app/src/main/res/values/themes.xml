@@ -2,6 +2,8 @@
 <resources>
     <!-- YsyCode Paper (claro), seguindo o sistema -->
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="fontFamily">@font/ysy_sans</item>
+        <item name="android:fontFamily">@font/ysy_sans</item>
         <item name="colorPrimary">#0F766E</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#CCFBF1</item>
