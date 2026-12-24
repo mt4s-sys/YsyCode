@@ -1032,10 +1032,6 @@ public class MainActivity extends AppCompatActivity {
         try {
             ShortcutManager sm = getSystemService(ShortcutManager.class);
             if (sm == null) return;
-            if (sm.isRateLimited()) {
-                Log.d("OpenCode", "shortcuts: rate limited");
-                return;
-            }
             List<ShortcutInfo> list = new ArrayList<>();
             list.add(ysyShortcut(sm, "new_chat",
                     getString(R.string.shortcut_new_chat),
