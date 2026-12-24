@@ -2433,7 +2433,7 @@ public class MainActivity extends AppCompatActivity {
             android.app.Notification n = new android.app.Notification.Builder(this, "oc-agent")
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setSmallIcon(R.drawable.ic_logo)
+                    .setSmallIcon(R.drawable.ic_stat_opencode)
                     .setContentIntent(pi)
                     .setAutoCancel(true)
                     .build();
