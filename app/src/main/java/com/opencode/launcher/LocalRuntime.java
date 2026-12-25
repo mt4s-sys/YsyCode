@@ -1159,6 +1159,7 @@ public final class LocalRuntime {
     }
 
     public static void stop() {
+        WarpGuard.onRuntimeStopped();
         stopCurrent();
         // WARP solo tiene sentido mientras el servidor esta vivo: al parar el
         // runtime se cierra tambien el tunel (la preferencia se conserva).

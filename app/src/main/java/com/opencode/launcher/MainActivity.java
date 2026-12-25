@@ -2388,7 +2388,13 @@ public class MainActivity extends AppCompatActivity {
         boolean guard = WarpGuard.enabled(this);
         boolean jb = AutoJb.enabled(this);
         boolean jbActive = AutoJb.active(this);
+        boolean warpRunning = WarpClient.running();
+        boolean warpRotating = WarpClient.rotatingNow();
+        boolean warpReady = warp && guard && warpRunning;
         return "{\"server\":" + server + ",\"warp\":" + warp
+                + ",\"warpRunning\":" + warpRunning
+                + ",\"warpRotating\":" + warpRotating
+                + ",\"warpReady\":" + warpReady
                 + ",\"guard\":" + guard + ",\"autoJb\":" + jb
                 + ",\"autoJbActive\":" + jbActive + "}";
     }
@@ -3875,8 +3881,13 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             if (!WarpClient.running()) {
-                toastWarp(T("O WARP ainda não está ativo.",
-                        "WARP is not active yet."));
+                // WARP ligado mas parado (erro anterior): este botao vira
+                // "ativar agora" em vez de deixar o usuario sem saida.
+                WarpClient.setEnabled(this, true);
+                toastWarp(T("Ativando WARP próprio", "Enabling built-in WARP"));
+                WarpClient.startAsync(this, this::warpDone);
+                dialog.dismiss();
+                pushYsyStatus();
                 return;
             }
             WarpClient.setEnabled(this, true);
@@ -3908,6 +3919,17 @@ public class MainActivity extends AppCompatActivity {
         });
 
         dialog.show();
+        final Handler sheetHandler = new Handler(Looper.getMainLooper());
+        final Runnable sheetTick = new Runnable() {
+            @Override
+            public void run() {
+                if (!dialog.isShowing()) return;
+                refreshControlsSheet(content);
+                sheetHandler.postDelayed(this, 700);
+            }
+        };
+        sheetHandler.postDelayed(sheetTick, 450);
+        dialog.setOnDismissListener(d -> sheetHandler.removeCallbacks(sheetTick));
     }
 
     private void tintDot(View dot, int color) {
@@ -3939,10 +3961,63 @@ public class MainActivity extends AppCompatActivity {
         TextView txtServer = root.findViewById(R.id.txtServerState);
         if (txtServer != null) txtServer.setText(server ? T("Ativo", "Running") : T("Parado", "Stopped"));
 
-        tintDot(root.findViewById(R.id.dotWarp),
-                Color.parseColor(warp ? "#5EEAD4" : "#64748B"));
+        boolean warpRunning = WarpClient.running();
+        boolean warpRotating = WarpClient.rotatingNow();
+        boolean warpStarting = WarpClient.busy() && !warpRotating;
+        String warpErr = WarpClient.lastError();
+        String warpEgress = WarpClient.egress();
+        int warpDot;
+        String warpLabel;
+        String warpInfo = "";
+        if (!warp) {
+            warpDot = Color.parseColor("#64748B");
+            warpLabel = T("Desativado", "Off");
+        } else if (warpRunning && warpRotating) {
+            warpDot = Color.parseColor("#5EEAD4");
+            warpLabel = T("Trocando IP…", "Changing IP…");
+            warpInfo = warpEgress == null || warpEgress.isEmpty()
+                    ? T("Buscando uma rota nova na Cloudflare…",
+                            "Looking for a fresh Cloudflare route…")
+                    : T("IP atual: ", "Current IP: ") + warpEgress;
+        } else if (warpRunning) {
+            warpDot = Color.parseColor("#4ADE80");
+            warpLabel = T("Ativo", "On");
+            warpInfo = warpEgress == null || warpEgress.isEmpty()
+                    ? T("Saída WARP verificada", "Verified WARP egress")
+                    : T("IP de saída: ", "Exit IP: ") + warpEgress;
+        } else if (warpStarting) {
+            warpDot = Color.parseColor("#5EEAD4");
+            warpLabel = T("Ativando…", "Starting…");
+            warpInfo = T("Registrando e verificando a saída WARP…",
+                    "Registering and verifying WARP egress…");
+        } else if (!server) {
+            warpDot = Color.parseColor("#64748B");
+            warpLabel = T("Aguardando servidor", "Waiting for server");
+        } else if (warpErr != null && !warpErr.isEmpty() && !"off".equals(WarpClient.stateName())) {
+            warpDot = Color.parseColor("#F87171");
+            warpLabel = T("Erro", "Error");
+            String shortErr = warpErr.replace('\n', ' ').trim();
+            if (shortErr.length() > 140) shortErr = shortErr.substring(0, 140) + "…";
+            warpInfo = shortErr;
+        } else {
+            warpDot = Color.parseColor("#FBBF24");
+            warpLabel = T("Inativo", "Idle");
+            warpInfo = T("Toque em “Trocar IP” para ativar", "Tap “Change IP” to enable");
+        }
+        tintDot(root.findViewById(R.id.dotWarp), warpDot);
         TextView txtWarp = root.findViewById(R.id.txtWarpState);
-        if (txtWarp != null) txtWarp.setText(warp ? T("Ativado", "On") : T("Desativado", "Off"));
+        if (txtWarp != null) txtWarp.setText(warpLabel);
+        TextView txtWarpInfo = root.findViewById(R.id.txtWarpInfo);
+        if (txtWarpInfo != null) {
+            if (warpInfo == null || warpInfo.isEmpty()) {
+                txtWarpInfo.setVisibility(View.GONE);
+            } else {
+                txtWarpInfo.setVisibility(View.VISIBLE);
+                if (!warpInfo.equals(txtWarpInfo.getText().toString())) {
+                    txtWarpInfo.setText(warpInfo);
+                }
+            }
+        }
 
         tintDot(root.findViewById(R.id.dotGuard),
                 Color.parseColor(guard ? "#5EEAD4" : "#64748B"));

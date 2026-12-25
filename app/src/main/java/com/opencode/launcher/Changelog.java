@@ -13,10 +13,44 @@ final class Changelog {
     }
 
     static String[] forVersion(String version, boolean en) {
+        if ("5.0.5".equals(version)) return en ? EN_505 : ES_505;
         if ("5.0.4".equals(version)) return en ? EN_504 : ES_504;
         if ("5.0.3".equals(version)) return en ? EN_503 : ES_503;
         return en ? EN_GENERIC : ES_GENERIC;
     }
+
+    private static final String[] ES_505 = new String[]{
+            "WARP mais firme: o túnel só é ativado depois de confirmar a "
+                    + "saída pela Cloudflare, e nunca sai direto enquanto o "
+                    + "WARP estiver ligado.",
+            "Quando o registro da Cloudflare limita ou falha, o WARP tenta "
+                    + "de novo sozinho e mantém o túnel anterior até a rota "
+                    + "nova estar pronta.",
+            "O WarpGuard evita repetir a mesma rota e retoma a conversa "
+                    + "assim que a cota free volta; várias sessões podem "
+                    + "esperar na fila sem perder o pedido.",
+            "O aviso de limite free não interrompe mais a sessão: o app "
+                    + "troca a rota, retoma o pedido e continua de onde parou.",
+            "Os controles mostram o IP de saída verificado e o estado real "
+                    + "do WARP (ativando, trocando IP ou erro)."
+    };
+
+    private static final String[] EN_505 = new String[]{
+            "Steadier WARP: the tunnel only comes up after confirming the "
+                    + "Cloudflare egress, and traffic never goes direct while "
+                    + "WARP is enabled.",
+            "When Cloudflare registration is rate-limited or fails, WARP "
+                    + "retries on its own and keeps the previous tunnel until "
+                    + "the new route is ready.",
+            "WarpGuard avoids reusing the same route and resumes the chat as "
+                    + "soon as the free quota is back; several sessions can "
+                    + "wait in the queue without losing their request.",
+            "The free-limit notice no longer stops the session: the app "
+                    + "changes the route, resumes the request and continues "
+                    + "where it left off.",
+            "Controls show the verified exit IP and the real WARP state "
+                    + "(starting, changing IP or error)."
+    };
 
     private static final String[] ES_503 = new String[]{
             "O terminal integrado do OpenCode já funciona: abra More... > "

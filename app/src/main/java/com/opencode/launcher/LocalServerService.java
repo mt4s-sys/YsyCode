@@ -65,29 +65,41 @@ public class LocalServerService extends Service {
         // El arranque nativo hace health checks HTTP: nunca en el hilo
         // principal (NetworkOnMainThreadException). El servicio ya es
         // foreground, asi que puede esperar en segundo plano.
+        final Context appCtx = getApplicationContext();
         new Thread(() -> {
             try {
+                // WARP se inicializa ANTES que el runtime: si esta activado,
+                // opencode.ai queda obligado a salir por el tunel desde el
+                // primer request (nunca por la IP del WiFi). El arranque del
+                // tunel corre en paralelo con el del servidor.
+                WarpClient.init(appCtx);
+                final boolean warpOn = WarpClient.enabled(appCtx);
+                if (warpOn) {
+                    WarpClient.startAsync(appCtx, null);
+                }
                 // La caja de herramientas se instala en segundo plano: no se
                 // espera a que termine para arrancar el runtime. Cuando acabe,
                 // ToolboxService reinicia el servidor con el PATH nuevo.
-                LocalRuntime.ensureSdcardMount(getApplicationContext());
-                boolean ok = LocalRuntime.start(getApplicationContext(), BuildConfig.SERVER_PORT);
+                LocalRuntime.ensureSdcardMount(appCtx);
+                boolean ok = LocalRuntime.start(appCtx, BuildConfig.SERVER_PORT);
                 if (ok) {
-                    // WARP va atado al servidor: si el usuario lo tiene
-                    // activado, se levanta en cuanto el runtime responde.
-                    WarpClient.init(getApplicationContext());
-                    if (WarpClient.enabled(getApplicationContext())) {
-                        WarpClient.startAsync(getApplicationContext(), null);
+                    // Si el primer intento de WARP fallo mientras arrancaba
+                    // el servidor, se reintenta ahora que el runtime responde.
+                    if (WarpClient.enabled(appCtx) && !WarpClient.running()
+                            && !WarpClient.busy()) {
+                        WarpClient.startAsync(appCtx, null);
                     }
                     // La UI v2 corta su EventSource al ocultarse: el servicio
                     // mantiene uno propio para avisar en segundo plano.
                     if (BuildConfig.V2) {
-                        AgentEventWatcher.start(getApplicationContext(), BuildConfig.SERVER_PORT);
+                        AgentEventWatcher.start(appCtx, BuildConfig.SERVER_PORT);
                     }
                 } else {
+                    WarpClient.stopAsync(null);
                     Log.w("OpenCodeLocal", "runtime nativo sin respuesta");
                 }
             } catch (Exception e) {
+                WarpClient.stopAsync(null);
                 Log.w("OpenCodeLocal", "no se pudo arrancar el runtime: " + e, e);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     NotificationManager nm =

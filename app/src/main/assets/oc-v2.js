@@ -2751,6 +2751,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
           try { ysyHideLockedRows(); } catch (e) {}
           try { ysyEnhanceSidebar(); } catch (e) {}
         }
+        try { ysyDismissUpsell(); } catch (e) {}
         if (ysyObs) { try { ysyObs.takeRecords(); } catch (e) {} }
       } catch (e) {}
     }
@@ -2997,14 +2998,18 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
       } catch (e) {}
     }
 
-    var pillStatus = { server: false, warp: false, guard: false, autoJb: false, autoJbActive: false };
+    var pillStatus = {
+      server: false, warp: false, warpRunning: false, warpRotating: false,
+      warpReady: false, guard: false, autoJb: false, autoJbActive: false
+    };
     function ysyUpdatePill() {
       var b = document.getElementById("ysy-pill");
       if (!b) return;
       b.setAttribute("data-server", pillStatus.server ? "1" : "0");
       b.setAttribute("data-auto-jb", pillStatus.autoJbActive ? "1" : "0");
       var tip = "YsyCode · " + (pillStatus.server ? "servidor ativo" : "servidor parado") +
-        (pillStatus.warp ? " · WARP ligado" : "") +
+        (pillStatus.warpRunning ? " · WARP ativo" :
+          (pillStatus.warp ? " · WARP ligado" : "")) +
         (pillStatus.guard ? " · WarpGuard ligado" : "") +
         (pillStatus.autoJbActive ? " · Auto JB ativo" : "");
       b.title = tip;
@@ -3026,6 +3031,36 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
         }
       } catch (e) {}
     };
+    /* Com WARP verificado + WarpGuard, o WarpGuard troca a rota e retoma a
+       sessao sozinho. O aviso de limite free do runtime so interrompe a
+       conversa: fecha pelo X (que apenas fecha, sem abrir "conectar provedor"
+       nem marcar "nao mostrar novamente"). */
+    function ysyDismissUpsell() {
+      try {
+        var dialogs = document.querySelectorAll('[data-component="dialog-v2"]');
+        var candidates = [];
+        for (var i = 0; i < dialogs.length; i++) {
+          var d = dialogs[i];
+          if (d.getAttribute("data-ysy-upsell") === "1") continue;
+          if (!d.querySelector('canvas[data-slot="go-upsell-hero"]')) continue;
+          if (!d.querySelector('[data-slot="dialog-close-button"]')) continue;
+          candidates.push(d);
+        }
+        if (!candidates.length) return;
+        if (typeof window.__ysyRefreshStatus === "function") window.__ysyRefreshStatus();
+        if (!pillStatus.warpReady) return;
+        for (var j = 0; j < candidates.length; j++) {
+          var dlg = candidates[j];
+          if (dlg.getAttribute("data-ysy-upsell") === "1") continue;
+          dlg.setAttribute("data-ysy-upsell", "1");
+          var btn = dlg.querySelector('[data-slot="dialog-close-button"]');
+          if (btn) {
+            try { if (window.YsyBridge && window.YsyBridge.tap) window.YsyBridge.tap(); } catch (e) {}
+            btn.click();
+          }
+        }
+      } catch (e) {}
+    }
 
     var YSY_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6.5" fill="#0B0D10" stroke="#1F3A3C" stroke-width="1"/><path d="M7 7.2 12 13.1 17 7.2" fill="none" stroke="#E6EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 13.1v4.6" fill="none" stroke="#E6EDF3" stroke-width="2.2" stroke-linecap="round"/><rect x="15.4" y="4.6" width="3.2" height="3.2" rx=".6" fill="#5EEAD4"/></svg>';
 

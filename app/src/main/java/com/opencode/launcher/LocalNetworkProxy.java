@@ -25,6 +25,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * directamente con /etc/resolv.conf (que no existe fuera de proot).
  *
  * No descifra TLS: solo abre el tunel TCP y reenvia bytes.
+ *
+ * Endurecimiento WARP (YsyCode):
+ *  - mientras WARP esta activado (warpRequired), opencode.ai nunca sale
+ *    directo: espera al tunel verificado o falla con 502;
+ *  - si el proxy de wireproxy falla, se reintenta y se pide recuperacion a
+ *    WarpClient sin bloquear el hilo de la UI;
+ *  - al cambiar de tunel se cierran las conexiones abiertas hacia
+ *    opencode.ai para que el runtime reconecte por la IP nueva y no siga
+ *    usando una conexion keep-alive de la IP anterior.
  */
 public final class LocalNetworkProxy {
     private static final String TAG = "OpenCodeLocal";
@@ -32,8 +41,19 @@ public final class LocalNetworkProxy {
     private static final int HEADER_TIMEOUT_MS = 20000;
     private static final int MAX_HEADER_BYTES = 64 * 1024;
 
+    private static final int WARP_CONNECT_TIMEOUT_MS = 4000;
+    private static final int WARP_HEADER_TIMEOUT_MS = 10000;
+    private static final long WARP_GATE_WAIT_MS = 25000L;
+    private static final long WARP_GATE_POLL_MS = 200L;
+    private static final long WARP_FAIL_PAUSE_MS = 400L;
+    private static final long WARP_ENSURE_INTERVAL_MS = 1200L;
+
     private static final Object LOCK = new Object();
+    private static final Object UPSTREAM_LOCK = new Object();
     private static final Set<Socket> SOCKETS =
+            Collections.newSetFromMap(new ConcurrentHashMap<Socket, Boolean>());
+    /** Conexiones (directas o por WARP) cuyo destino es opencode.ai. */
+    private static final Set<Socket> OPENCODE_SOCKETS =
             Collections.newSetFromMap(new ConcurrentHashMap<Socket, Boolean>());
 
     private static ServerSocket server;
@@ -46,6 +66,12 @@ public final class LocalNetworkProxy {
      * sale por el tunel de wireproxy en vez de por la red del telefono.
      */
     private static volatile int warpPort;
+
+    /** Si es true, opencode.ai no puede salir directo mientras no haya WARP. */
+    private static volatile boolean warpRequired;
+
+    /** Cambia con cada sustitucion/limpieza de upstream para detectar carreras. */
+    private static volatile long warpGeneration;
 
     private LocalNetworkProxy() {
     }
@@ -85,15 +111,51 @@ public final class LocalNetworkProxy {
         }
     }
 
+    /**
+     * Mientras WARP esta activado, opencode.ai solo sale por el tunel. Si se
+     * activa con el proxy ya en marcha, se cierran las conexiones directas
+     * abiertas para que el runtime reconecte por la puerta de WARP.
+     */
+    public static void setWarpRequired(boolean required) {
+        boolean close = false;
+        synchronized (UPSTREAM_LOCK) {
+            if (warpRequired == required) return;
+            warpRequired = required;
+            warpGeneration++;
+            close = required;
+        }
+        Log.i(TAG, required ? "WARP obligatorio para opencode.ai"
+                : "WARP opcional para opencode.ai");
+        if (close) closeOpencodeSockets("WARP activado");
+    }
+
     /** Encadena opencode.ai al proxy local de WARP propio. */
     public static void setUpstream(int proxyPort) {
-        warpPort = proxyPort;
+        if (proxyPort <= 0) {
+            clearUpstream();
+            return;
+        }
+        synchronized (UPSTREAM_LOCK) {
+            warpPort = proxyPort;
+            warpGeneration++;
+        }
         Log.i(TAG, "proxy WARP encadenado en 127.0.0.1:" + proxyPort);
+        // Las conexiones viejas siguen pegadas a la IP anterior aunque el
+        // tunel ya haya cambiado: se cortan para forzar reconexion.
+        closeOpencodeSockets("cambio de proxy WARP");
     }
 
     public static void clearUpstream() {
-        if (warpPort != 0) Log.i(TAG, "proxy WARP desencadenado");
-        warpPort = 0;
+        boolean had;
+        synchronized (UPSTREAM_LOCK) {
+            had = warpPort != 0;
+            warpPort = 0;
+            warpGeneration++;
+        }
+        if (had) {
+            Log.i(TAG, "proxy WARP desencadenado");
+            closeOpencodeSockets("WARP desactivado");
+        }
     }
 
     public static void stop() {
@@ -107,9 +169,20 @@ public final class LocalNetworkProxy {
             acceptThread = null;
             port = 0;
         }
+        synchronized (UPSTREAM_LOCK) {
+            // El runtime se esta deteniendo: no reutilizar un puerto WARP
+            // viejo si el proxy vuelve a arrancar antes que WarpClient.
+            warpPort = 0;
+            warpGeneration++;
+        }
         closeQuietly(ss);
         Socket[] open = SOCKETS.toArray(new Socket[0]);
         for (Socket s : open) {
+            closeQuietly(s);
+            untrack(s);
+        }
+        Socket[] tunnels = OPENCODE_SOCKETS.toArray(new Socket[0]);
+        for (Socket s : tunnels) {
             closeQuietly(s);
             untrack(s);
         }
@@ -304,10 +377,92 @@ public final class LocalNetworkProxy {
     }
 
     private static Socket connect(String host, int targetPort) throws IOException {
-        int via = warpPort;
-        if (via > 0 && tunnelWarp(host)) {
-            return connectViaWarp(via, host, targetPort);
+        if (isOpencodeHost(host)) return connectOpencode(host, targetPort);
+        return connectDirect(host, targetPort);
+    }
+
+    /**
+     * opencode.ai con WARP obligatorio: espera al tunel verificado (o lo pide
+     * a WarpClient) y nunca cae a la red directa. Si WARP esta desactivado o
+     * el usuario lo apago, la salida directa sigue permitida.
+     */
+    private static Socket connectOpencode(String host, int targetPort) throws IOException {
+        long deadline = System.currentTimeMillis() + WARP_GATE_WAIT_MS;
+        long nextEnsure = 0;
+        IOException last = null;
+        while (true) {
+            int via;
+            long gen;
+            boolean required;
+            synchronized (UPSTREAM_LOCK) {
+                via = warpPort;
+                gen = warpGeneration;
+                required = warpRequired;
+            }
+
+            if (via > 0) {
+                try {
+                    Socket s = connectViaWarp(via, host, targetPort);
+                    boolean stale;
+                    synchronized (UPSTREAM_LOCK) {
+                        stale = warpPort != via || warpGeneration != gen;
+                    }
+                    if (!stale) {
+                        OPENCODE_SOCKETS.add(s);
+                        synchronized (UPSTREAM_LOCK) {
+                            stale = warpPort != via || warpGeneration != gen;
+                        }
+                        if (!stale) return s;
+                        OPENCODE_SOCKETS.remove(s);
+                    }
+                    closeQuietly(s);
+                    last = new IOException("WARP cambio de proxy durante la conexion");
+                    continue;
+                } catch (IOException e) {
+                    last = e;
+                    Log.w(TAG, "WARP fallo para " + host + ":" + targetPort
+                            + ": " + e.getMessage());
+                    WarpClient.reportTunnelFailure(via);
+                }
+            }
+
+            if (!required) {
+                // WARP desactivado (o se desactivo mientras se intentaba):
+                // salida directa, salvo que vuelva a activarse en plena conexion.
+                Socket s = connectDirect(host, targetPort);
+                OPENCODE_SOCKETS.add(s);
+                boolean changed;
+                synchronized (UPSTREAM_LOCK) {
+                    changed = warpRequired || warpPort != 0;
+                }
+                if (!changed) return s;
+                OPENCODE_SOCKETS.remove(s);
+                closeQuietly(s);
+                continue;
+            }
+
+            long now = System.currentTimeMillis();
+            if (now >= deadline) {
+                if (last != null) {
+                    throw new IOException("WARP no disponible para " + host
+                            + ": " + last.getMessage(), last);
+                }
+                throw new IOException("WARP no disponible para " + host);
+            }
+            if (now >= nextEnsure) {
+                // Si WARP esta arrancando o en error, se espera aqui (hasta el
+                // deadline) a que se recupere; nunca se sale directo mientras
+                // siga activado. ensureRunningAsync tiene su propio cooldown.
+                WarpClient.ensureRunningAsync();
+                nextEnsure = now + WARP_ENSURE_INTERVAL_MS;
+            }
+            if (!sleepQuietly(via > 0 ? WARP_FAIL_PAUSE_MS : WARP_GATE_POLL_MS)) {
+                throw new IOException("interrumpido esperando WARP");
+            }
         }
+    }
+
+    private static Socket connectDirect(String host, int targetPort) throws IOException {
         IOException last = null;
         InetAddress[] addresses = InetAddress.getAllByName(host);
         for (InetAddress address : addresses) {
@@ -324,8 +479,10 @@ public final class LocalNetworkProxy {
     }
 
     /** Solo el trafico del agente hacia opencode.ai pasa por WARP. */
-    private static boolean tunnelWarp(String host) {
+    private static boolean isOpencodeHost(String host) {
+        if (host == null) return false;
         String h = host.toLowerCase(Locale.ROOT);
+        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
         return h.equals("opencode.ai") || h.endsWith(".opencode.ai");
     }
 
@@ -335,8 +492,8 @@ public final class LocalNetworkProxy {
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), proxyPort),
-                    CONNECT_TIMEOUT_MS);
-            s.setSoTimeout(HEADER_TIMEOUT_MS);
+                    WARP_CONNECT_TIMEOUT_MS);
+            s.setSoTimeout(WARP_HEADER_TIMEOUT_MS);
             s.setTcpNoDelay(true);
             String authority = host.indexOf(':') >= 0
                     ? "[" + host + "]:" + targetPort
@@ -348,7 +505,7 @@ public final class LocalNetworkProxy {
             out.flush();
             InputStream in = s.getInputStream();
             String status = readLine(in, 8192);
-            if (status == null || !status.contains(" 200 ")) {
+            if (status == null || !status.startsWith("HTTP/") || status.indexOf(" 200") < 0) {
                 throw new IOException("WARP proxy: " + status);
             }
             while (true) {
@@ -361,6 +518,17 @@ public final class LocalNetworkProxy {
         } catch (IOException e) {
             closeQuietly(s);
             throw e;
+        }
+    }
+
+    /** Corta las conexiones abiertas hacia opencode.ai (directas o por WARP). */
+    private static void closeOpencodeSockets(String why) {
+        Socket[] open = OPENCODE_SOCKETS.toArray(new Socket[0]);
+        if (open.length == 0) return;
+        Log.i(TAG, "cerrando " + open.length + " conexiones opencode.ai (" + why + ")");
+        for (Socket s : open) {
+            OPENCODE_SOCKETS.remove(s);
+            closeQuietly(s);
         }
     }
 
@@ -403,6 +571,16 @@ public final class LocalNetworkProxy {
         }
     }
 
+    private static boolean sleepQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
     private static void track(Socket socket) {
         if (socket == null) return;
         SOCKETS.add(socket);
@@ -413,7 +591,9 @@ public final class LocalNetworkProxy {
     }
 
     private static void untrack(Socket socket) {
-        if (socket != null) SOCKETS.remove(socket);
+        if (socket == null) return;
+        SOCKETS.remove(socket);
+        OPENCODE_SOCKETS.remove(socket);
     }
 
     private static void closeQuietly(ServerSocket socket) {

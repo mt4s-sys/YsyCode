@@ -23,11 +23,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -40,10 +43,11 @@ import java.util.Set;
  *  1. AgentEventWatcher ve un evento SSE "session.execution.failed" con un
  *     error que parece de limite/cuota (p. ej. provider.free-limit, 429,
  *     "Free usage limit reached", "usage limit", "quota"...).
- *  2. Si WARP esta activo (WarpClient.enabled + running) y WarpGuard esta
- *     habilitado, se rota la IP de WARP evitando las IPs ya quemadas.
+ *  2. Si WARP esta habilitado y WarpGuard esta habilitado, se rota la IP de
+ *     WARP evitando las IPs ya quemadas. Si WARP no esta corriendo o esta
+ *     ocupado, se espera y se reintenta; no se descarta el fallo.
  *  3. Cuando la rotacion termina bien, se manda un mensaje de continuacion a
- *     la misma sesion por la API local de opencode (Basic auth).
+ *     la misma sesion (y a las que quedaron en cola) por la API local.
  *
  * Seguridad:
  *  - solo un intento a la vez;
@@ -80,6 +84,11 @@ final class WarpGuard {
     private static final int DEFAULT_RESET_SEC = 6 * 3600;
     private static final int MAX_FAIL_STREAK = 3;
     private static final int MAX_BURNED = 64;
+    private static final int MAX_PENDING = 16;
+    private static final long HANDLING_STALE_MS = 180000L;
+    private static final long BUSY_RETRY_MS = 1800L;
+    private static final long FAIL_BACKOFF_1_MS = 5000L;
+    private static final long FAIL_BACKOFF_2_MS = 15000L;
 
     private static final String KEY_BURNED = "burned_ips";
     private static final String KEY_ATTEMPTS = "attempts";
@@ -123,15 +132,33 @@ final class WarpGuard {
     private static Context app;
     private static boolean loaded;
     private static boolean handling;
+    private static long handlingSince;
+    private static long handlingToken;
     private static boolean retryScheduled;
     private static long lastRotateAt;
     private static long lastAttemptAt;
+    private static long retryNotBefore;
     private static int failStreak;
     private static final Map<String, Integer> attempts = new HashMap<>();
     private static final Set<String> exhausted = new HashSet<>();
     private static final LinkedHashSet<String> burned = new LinkedHashSet<>();
+    private static final LinkedHashMap<String, Pending> pending = new LinkedHashMap<>();
 
     private WarpGuard() {
+    }
+
+    private static final class Pending {
+        final String sessionId;
+        final int port;
+        final String password;
+        final String ipAtLimit;
+
+        Pending(String sessionId, int port, String password, String ipAtLimit) {
+            this.sessionId = sessionId;
+            this.port = port;
+            this.password = password;
+            this.ipAtLimit = ipAtLimit == null ? "" : ipAtLimit;
+        }
     }
 
     static boolean enabled(Context ctx) {
@@ -147,6 +174,30 @@ final class WarpGuard {
     static void setEnabled(Context ctx, boolean on) {
         ctx.getApplicationContext().getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(PREF_ENABLED, on).apply();
+        if (!on) {
+            synchronized (LOCK) {
+                pending.clear();
+                retryScheduled = false;
+                if (handling) {
+                    handling = false;
+                    handlingSince = 0;
+                    handlingToken++;
+                }
+            }
+        }
+    }
+
+    /** Al parar el runtime se cancela cualquier rotacion/reanudacion pendiente. */
+    static void onRuntimeStopped() {
+        synchronized (LOCK) {
+            pending.clear();
+            retryScheduled = false;
+            if (handling) {
+                handling = false;
+                handlingSince = 0;
+                handlingToken++;
+            }
+        }
     }
 
     static void init(Context ctx) {
@@ -177,6 +228,14 @@ final class WarpGuard {
             } catch (Exception e) {
                 Log.w(TAG, "estado ilegible: " + e.getMessage());
             }
+        }
+    }
+
+    /** Copia de las IPs quemadas, para que WarpClient no las reutilice. */
+    static Set<String> burnedSnapshot(Context ctx) {
+        if (ctx != null) init(ctx);
+        synchronized (LOCK) {
+            return new HashSet<>(burned);
         }
     }
 
@@ -239,22 +298,8 @@ final class WarpGuard {
             Log.i(TAG, "WarpGuard desactivado (" + PREF_ENABLED + "=false)");
             return false;
         }
-        synchronized (LOCK) {
-            if (handling) {
-                Log.i(TAG, "rotacion en curso; evento ignorado para " + sessionId);
-                return true;
-            }
-        }
         if (!WarpClient.enabled(app)) {
             Log.i(TAG, "WARP desactivado; no se rota");
-            return false;
-        }
-        if (!WarpClient.running()) {
-            Log.i(TAG, "WARP no esta activo; no se rota");
-            return false;
-        }
-        if (WarpClient.busy()) {
-            Log.i(TAG, "WARP ocupado; no se rota");
             return false;
         }
         if (!strong && !isFreeSession(port, password, sessionId)) {
@@ -270,6 +315,7 @@ final class WarpGuard {
         synchronized (LOCK) {
             boolean changed = attempts.remove(sessionId) != null;
             exhausted.remove(sessionId);
+            pending.remove(sessionId);
             if (changed) {
                 persistAttemptsLocked();
                 Log.i(TAG, "sesion " + sessionId + " termino bien; contador de intentos reiniciado");
@@ -280,6 +326,20 @@ final class WarpGuard {
     // ------------------------------------------------------------ rotacion
 
     private static boolean handleLimit(int port, String password, String sessionId) {
+        if (app == null) return false;
+        if (!LocalRuntime.running()) {
+            Log.i(TAG, "runtime parado; no se rota");
+            onRuntimeStopped();
+            return false;
+        }
+        if (!enabled(app)) {
+            Log.i(TAG, "WarpGuard desactivado; no se rota");
+            synchronized (LOCK) {
+                pending.clear();
+                retryScheduled = false;
+            }
+            return false;
+        }
         long now = System.currentTimeMillis();
         SharedPreferences prefs = app.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
         long cooldownMs = 1000L * clamp(prefs.getInt(PREF_COOLDOWN_SEC, DEFAULT_COOLDOWN_SEC),
@@ -292,55 +352,149 @@ final class WarpGuard {
         long waitMs = 0;
         int attempt = 0;
         boolean exhaustedNow = false;
+        boolean warpDisabled = false;
+        boolean resumeOnly = false;
+        Pending current = null;
+        List<Pending> resumeBatch = null;
+        String resumeIp = "";
+        long token = 0;
+
         synchronized (LOCK) {
-            if (handling) {
-                Log.i(TAG, "rotacion en curso; limite ignorado para " + sessionId);
-                return true;
-            }
-            boolean warpEnabled = WarpClient.enabled(app);
-            boolean warpRunning = WarpClient.running();
-            boolean warpBusy = WarpClient.busy();
-            if (!warpEnabled || !warpRunning || warpBusy) {
-                Log.i(TAG, "WARP no disponible para rotar (enabled=" + warpEnabled
-                        + " running=" + warpRunning + " busy=" + warpBusy + ")");
-                return false;
-            }
-            if (lastAttemptAt > 0 && now - lastAttemptAt > resetMs) {
-                Log.i(TAG, "ventana de reinicio vencida; se limpian intentos");
-                attempts.clear();
-                exhausted.clear();
-                failStreak = 0;
-                lastAttemptAt = 0;
-                persistAttemptsLocked();
-                persistFailStreakLocked();
-            }
-            int count = attempts.containsKey(sessionId) ? attempts.get(sessionId) : 0;
-            if (count >= maxAttempts) {
-                if (exhausted.add(sessionId)) {
-                    exhaustedNow = true;
-                } else {
-                    Log.i(TAG, "sesion " + sessionId + " ya agotada (" + count + "/"
-                            + maxAttempts + "); sin cambios");
-                    return true;
-                }
-            } else if (lastRotateAt > 0 && now - lastRotateAt < cooldownMs) {
-                waitMs = cooldownMs - (now - lastRotateAt);
-                if (retryScheduled) {
-                    Log.i(TAG, "enfriamiento activo (" + waitMs
-                            + " ms); ya hay un reintento programado");
-                    return true;
-                }
-                retryScheduled = true;
-                schedule = true;
+            if (!enabled(app)) {
+                Log.i(TAG, "WarpGuard desactivado; no se rota");
+                pending.clear();
+                retryScheduled = false;
+                warpDisabled = true;
+            } else if (!WarpClient.enabled(app)) {
+                Log.i(TAG, "WARP desactivado; no se rota");
+                pending.clear();
+                retryScheduled = false;
+                warpDisabled = true;
             } else {
-                handling = true;
-                lastRotateAt = now;
-                lastAttemptAt = now;
-                attempt = count + 1;
-                attempts.put(sessionId, attempt);
-                persistAttemptsLocked();
-                saveLastRotateLocked(now);
+                if (handling && handlingSince > 0 && now - handlingSince > HANDLING_STALE_MS) {
+                    Log.w(TAG, "rotacion anterior quedo colgada; se libera el estado");
+                    handling = false;
+                    handlingSince = 0;
+                    handlingToken++;
+                }
+                if (lastAttemptAt > 0 && now - lastAttemptAt > resetMs) {
+                    Log.i(TAG, "ventana de reinicio vencida; se limpian intentos");
+                    attempts.clear();
+                    exhausted.clear();
+                    failStreak = 0;
+                    lastAttemptAt = 0;
+                    retryNotBefore = 0;
+                    persistAttemptsLocked();
+                    persistFailStreakLocked();
+                }
+                int count = attempts.containsKey(sessionId) ? attempts.get(sessionId) : 0;
+                Pending queued = pending.get(sessionId);
+                String currentIp = WarpClient.egress() == null ? "" : WarpClient.egress();
+                if (queued != null && !handling && !WarpClient.busy()
+                        && WarpClient.running()
+                        && !queued.ipAtLimit.isEmpty()
+                        && !currentIp.isEmpty()
+                        && !WarpClient.sameRoute(currentIp, queued.ipAtLimit)
+                        && !isBurnedRouteLocked(currentIp)) {
+                    // Otra ruta (p. ej. una rotacion manual) ya cambio la IP
+                    // mientras esta sesion esperaba: solo hay que retomar las
+                    // sesiones que fallaron en una ruta anterior. Las que ya
+                    // fallaron en la ruta actual quedan para el proximo ciclo.
+                    pending.remove(sessionId);
+                    resumeBatch = new ArrayList<>();
+                    resumeBatch.add(queued);
+                    addBurnedLocked(queued.ipAtLimit);
+                    Iterator<Map.Entry<String, Pending>> it = pending.entrySet().iterator();
+                    while (it.hasNext()) {
+                        Pending other = it.next().getValue();
+                        if (!other.ipAtLimit.isEmpty()
+                                && !WarpClient.sameRoute(other.ipAtLimit, currentIp)) {
+                            resumeBatch.add(other);
+                            addBurnedLocked(other.ipAtLimit);
+                            it.remove();
+                        }
+                    }
+                    handling = true;
+                    handlingSince = now;
+                    token = ++handlingToken;
+                    resumeOnly = true;
+                    resumeIp = currentIp;
+                } else if (handling) {
+                    // Un fallo mientras se rota o se reanuda no se pierde:
+                    // queda en cola y se retoma con la IP nueva.
+                    queuePendingLocked(port, password, sessionId);
+                    Log.i(TAG, "rotacion en curso; sesion en cola " + sessionId
+                            + " (cola=" + pending.size() + ")");
+                    return true;
+                } else if (count >= maxAttempts) {
+                    pending.remove(sessionId);
+                    if (exhausted.add(sessionId)) {
+                        exhaustedNow = true;
+                    } else {
+                        Log.i(TAG, "sesion " + sessionId + " ya agotada (" + count + "/"
+                                + maxAttempts + "); sin cambios");
+                    }
+                    if (!pending.isEmpty()) {
+                        long earliest = lastRotateAt > 0 ? lastRotateAt + cooldownMs : 0;
+                        if (retryNotBefore > earliest) earliest = retryNotBefore;
+                        waitMs = Math.max(250L, earliest - now);
+                        if (!retryScheduled) {
+                            retryScheduled = true;
+                            schedule = true;
+                        }
+                    } else {
+                        retryScheduled = false;
+                    }
+                } else if (WarpClient.busy()) {
+                    queuePendingLocked(port, password, sessionId);
+                    waitMs = BUSY_RETRY_MS;
+                    if (retryScheduled) {
+                        Log.i(TAG, "WARP ocupado; ya hay un reintento programado");
+                        return true;
+                    }
+                    retryScheduled = true;
+                    schedule = true;
+                } else {
+                    long earliest = lastRotateAt > 0 ? lastRotateAt + cooldownMs : 0;
+                    if (retryNotBefore > earliest) earliest = retryNotBefore;
+                    if (earliest > now) {
+                        queuePendingLocked(port, password, sessionId);
+                        waitMs = earliest - now;
+                        if (retryScheduled) {
+                            Log.i(TAG, "enfriamiento activo (" + waitMs
+                                    + " ms); ya hay un reintento programado");
+                            return true;
+                        }
+                        retryScheduled = true;
+                        schedule = true;
+                    } else {
+                        current = pending.remove(sessionId);
+                        if (current == null) {
+                            current = new Pending(sessionId, port, password, currentIp);
+                        }
+                        handling = true;
+                        handlingSince = now;
+                        retryScheduled = false;
+                        token = ++handlingToken;
+                        lastRotateAt = now;
+                        lastAttemptAt = now;
+                        attempt = count + 1;
+                        attempts.put(sessionId, attempt);
+                        persistAttemptsLocked();
+                        saveLastRotateLocked(now);
+                    }
+                }
             }
+        }
+
+        if (warpDisabled) return false;
+
+        if (resumeOnly) {
+            Log.i(TAG, "la IP ya cambio (" + resumeBatch.get(0).ipAtLimit + " -> " + resumeIp
+                    + "); se retoma " + resumeBatch.get(0).sessionId + " sin rotar de nuevo"
+                    + " (sesiones=" + resumeBatch.size() + ")");
+            startResumeOnly(ctx(), resumeBatch, resumeIp, token);
+            return true;
         }
 
         if (exhaustedNow) {
@@ -352,126 +506,398 @@ final class WarpGuard {
             Log.w(TAG, "maximo de intentos alcanzado para " + sessionId
                     + " (" + maxAttempts + "); WarpGuard se detiene");
             notifyStopped(app, sessionId, reason);
-            return true;
+            if (!schedule) return true;
         }
 
         if (schedule) {
-            Log.i(TAG, "enfriamiento activo; reintento en " + waitMs + " ms para " + sessionId);
-            final int p = port;
-            final String pw = password;
-            final String sid = sessionId;
-            final long delay = Math.max(250, waitMs);
-            Thread t = new Thread(() -> {
-                try {
-                    Thread.sleep(delay);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                synchronized (LOCK) {
-                    retryScheduled = false;
-                }
-                handleLimit(p, pw, sid);
-            }, "warp-guard-retry");
-            t.setDaemon(true);
-            t.start();
+            Log.i(TAG, "reintento en " + waitMs + " ms ("
+                    + (exhaustedNow ? "otras sesiones en cola"
+                    : handling ? "rotacion en curso"
+                    : WarpClient.busy() ? "WARP ocupado" : "enfriamiento")
+                    + ") para " + sessionId);
+            startRetryThread(waitMs);
             return true;
         }
 
-        if (attempt > 0) {
+        if (attempt > 0 && current != null) {
             Log.i(TAG, "rotando WARP: intento " + attempt + "/" + maxAttempts + " para "
                     + sessionId + " (egress actual=" + WarpClient.egress() + ")");
-            startRotation(sessionId, port, password, attempt, maxAttempts);
+            startRotation(current, attempt, maxAttempts, token);
         }
         return true;
     }
 
-    private static void startRotation(final String sessionId, final int port,
-                                      final String password, final int attempt,
-                                      final int maxAttempts) {
+    private static Context ctx() {
+        return app;
+    }
+
+    private static boolean isBurnedRouteLocked(String ip) {
+        if (ip == null || ip.isEmpty()) return false;
+        for (String b : burned) {
+            if (WarpClient.sameRoute(ip, b)) return true;
+        }
+        return false;
+    }
+
+    private static boolean queuePendingLocked(int port, String password, String sessionId) {
+        boolean existed = pending.containsKey(sessionId);
+        if (!existed && pending.size() >= MAX_PENDING) {
+            Iterator<String> it = pending.keySet().iterator();
+            if (it.hasNext()) {
+                String oldest = it.next();
+                it.remove();
+                Log.w(TAG, "cola de WarpGuard llena; se descarta la sesion mas antigua "
+                        + oldest);
+            }
+        }
+        String ip = WarpClient.egress();
+        // Si la sesion vuelve a fallar, se guarda la IP mas reciente en la
+        // que fallo (LinkedHashMap conserva el orden de llegada al reemplazar).
+        pending.put(sessionId, new Pending(sessionId, port, password, ip == null ? "" : ip));
+        return !existed;
+    }
+
+    private static void queuePendingObjectLocked(Pending p) {
+        if (p == null || pending.containsKey(p.sessionId)) return;
+        if (pending.size() >= MAX_PENDING) {
+            Iterator<String> it = pending.keySet().iterator();
+            if (it.hasNext()) {
+                it.remove();
+            }
+        }
+        pending.put(p.sessionId, p);
+    }
+
+    /**
+     * Despierta al vencer el enfriamiento o al desocuparse WARP. No saca la
+     * sesion de la cola: handleLimit la reclama y puede reutilizar su IP
+     * original para detectar que la ruta ya cambio.
+     */
+    private static void startRetryThread(long waitMs) {
+        Thread t = new Thread(() -> {
+            long remaining = Math.max(250, waitMs);
+            while (true) {
+                try {
+                    Thread.sleep(remaining);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    synchronized (LOCK) {
+                        retryScheduled = false;
+                    }
+                    return;
+                }
+                Pending next = null;
+                long again = 0;
+                synchronized (LOCK) {
+                    if (app == null || !enabled(app) || !WarpClient.enabled(app)
+                            || !LocalRuntime.running()) {
+                        pending.clear();
+                        retryScheduled = false;
+                        return;
+                    }
+                    if (handling) {
+                        retryScheduled = false;
+                        return;
+                    }
+                    if (pending.isEmpty()) {
+                        retryScheduled = false;
+                        return;
+                    }
+                    long now = System.currentTimeMillis();
+                    long cooldownMs = 1000L * clamp(app.getSharedPreferences(APP_PREFS,
+                            Context.MODE_PRIVATE).getInt(PREF_COOLDOWN_SEC, DEFAULT_COOLDOWN_SEC),
+                            0, 3600);
+                    long earliest = lastRotateAt > 0 ? lastRotateAt + cooldownMs : 0;
+                    if (retryNotBefore > earliest) earliest = retryNotBefore;
+                    if (WarpClient.busy()) {
+                        again = BUSY_RETRY_MS;
+                    } else if (earliest > now) {
+                        again = Math.min(earliest - now, 10000L);
+                    } else {
+                        Iterator<Pending> it = pending.values().iterator();
+                        next = it.next();
+                        retryScheduled = false;
+                    }
+                }
+                if (next != null) {
+                    handleLimit(next.port, next.password, next.sessionId);
+                    return;
+                }
+                remaining = Math.max(250, again);
+            }
+        }, "warp-guard-retry");
+        t.setDaemon(true);
+        try {
+            t.start();
+        } catch (Throwable e) {
+            synchronized (LOCK) {
+                retryScheduled = false;
+            }
+            Log.w(TAG, "no se pudo programar reintento: " + e);
+        }
+    }
+
+    private static void startRotation(final Pending current, final int attempt,
+                                      final int maxAttempts, final long token) {
         final Context ctx = app;
+        if (ctx == null) return;
         final Set<String> avoid;
         synchronized (LOCK) {
             avoid = new HashSet<>(burned);
         }
-        WarpClient.rotateAsync(ctx, avoid, (ok, message, before, after) ->
-                onRotationDone(ctx, port, password, sessionId, attempt, maxAttempts,
-                        ok, message, before, after));
+        if (!current.ipAtLimit.isEmpty()) avoid.add(current.ipAtLimit);
+        try {
+            WarpClient.rotateAsync(ctx, avoid, (ok, message, before, after) ->
+                    onRotationDone(ctx, current, attempt, maxAttempts,
+                            ok, message, before, after, token));
+        } catch (Throwable t) {
+            Log.w(TAG, "no se pudo iniciar rotacion: " + t);
+            onRotationDone(ctx, current, attempt, maxAttempts, false,
+                    String.valueOf(t.getMessage()), WarpClient.egress(), WarpClient.egress(),
+                    token);
+        }
     }
 
-    private static void onRotationDone(final Context ctx, final int port,
-                                       final String password, final String sessionId,
+    private static void onRotationDone(final Context ctx, final Pending current,
                                        final int attempt, final int maxAttempts,
                                        boolean ok, String message, String before,
-                                       String after) {
+                                       String after, final long token) {
         final String beforeIp = before == null ? "" : before.trim();
         final String afterIp = after == null ? "" : after.trim();
+        final String sessionId = current.sessionId;
+        synchronized (LOCK) {
+            if (!handling || token != handlingToken) {
+                Log.w(TAG, "callback de rotacion obsoleto ignorado para " + sessionId);
+                return;
+            }
+        }
+        if (ctx == null || !enabled(ctx) || !WarpClient.enabled(ctx)
+                || !LocalRuntime.running()) {
+            Log.i(TAG, "WARP/WarpGuard/runtime desactivado durante la rotacion; no se reintenta");
+            synchronized (LOCK) {
+                if (token == handlingToken) {
+                    handling = false;
+                    handlingSince = 0;
+                    handlingToken++;
+                    pending.clear();
+                    retryScheduled = false;
+                }
+            }
+            return;
+        }
         if (!ok) {
             int streak;
+            boolean giveUp = false;
+            long waitMs = 0;
+            boolean schedule = false;
             synchronized (LOCK) {
+                if (token != handlingToken) {
+                    Log.w(TAG, "callback de rotacion obsoleto ignorado para " + sessionId);
+                    return;
+                }
                 handling = false;
+                handlingSince = 0;
+                handlingToken++;
                 failStreak++;
                 streak = failStreak;
                 persistFailStreakLocked();
-            }
-            Log.w(TAG, "rotacion fallida para " + sessionId + " (antes=" + beforeIp + "): "
-                    + message + " [fallos seguidos=" + streak + "]");
-            if (streak >= MAX_FAIL_STREAK) {
-                synchronized (LOCK) {
+                if (streak >= MAX_FAIL_STREAK) {
                     failStreak = 0;
                     persistFailStreakLocked();
+                    pending.clear();
+                    retryScheduled = false;
+                    retryNotBefore = 0;
+                    giveUp = true;
+                } else {
+                    long now = System.currentTimeMillis();
+                    retryNotBefore = now + (streak == 1 ? FAIL_BACKOFF_1_MS : FAIL_BACKOFF_2_MS);
+                    Pending again = current;
+                    if (!beforeIp.isEmpty() && !WarpClient.sameRoute(beforeIp, current.ipAtLimit)) {
+                        again = new Pending(current.sessionId, current.port, current.password,
+                                beforeIp);
+                    }
+                    queuePendingObjectLocked(again);
+                    long cooldownMs = 1000L * clamp(app.getSharedPreferences(APP_PREFS,
+                            Context.MODE_PRIVATE).getInt(PREF_COOLDOWN_SEC, DEFAULT_COOLDOWN_SEC),
+                            0, 3600);
+                    long earliest = lastRotateAt > 0 ? lastRotateAt + cooldownMs : 0;
+                    if (retryNotBefore > earliest) earliest = retryNotBefore;
+                    waitMs = earliest - now;
+                    if (!retryScheduled) {
+                        retryScheduled = true;
+                        schedule = true;
+                    }
                 }
+            }
+            Log.w(TAG, "rotacion fallida para " + sessionId + " (antes=" + beforeIp + "): "
+                    + message + " [fallos seguidos=" + streak
+                    + (giveUp ? ", WarpGuard se detiene]" : ", reintento en " + Math.max(0, waitMs) + " ms]"));
+            if (giveUp) {
                 notifyStopped(ctx, sessionId, ServerWatch.t(ctx,
                         "O WARP falhou " + MAX_FAIL_STREAK + " vezes seguidas; o WarpGuard parou. "
                                 + message,
                         "WARP failed " + MAX_FAIL_STREAK + " times in a row; WarpGuard stopped. "
                                 + message));
+            } else if (schedule) {
+                startRetryThread(waitMs);
             }
             return;
         }
 
         boolean reused;
+        List<Pending> batch;
         synchronized (LOCK) {
+            if (token != handlingToken) {
+                Log.w(TAG, "callback de rotacion obsoleto ignorado para " + sessionId);
+                return;
+            }
             failStreak = 0;
             persistFailStreakLocked();
+            retryNotBefore = 0;
             if (!beforeIp.isEmpty()) addBurnedLocked(beforeIp);
-            reused = !afterIp.isEmpty() && burned.contains(afterIp);
+            if (!current.ipAtLimit.isEmpty()) addBurnedLocked(current.ipAtLimit);
+            reused = !afterIp.isEmpty() && isBurnedRouteLocked(afterIp);
+            // La cola que se reanuda es la de este ciclo. Lo que falle mientras
+            // se reanuda queda en "pending" para la proxima rotacion.
+            batch = new ArrayList<>();
+            batch.add(current);
+            batch.addAll(pending.values());
+            pending.clear();
+            handlingSince = System.currentTimeMillis();
         }
         Log.i(TAG, "IP rotada para " + sessionId + " (intento " + attempt + "/"
                 + maxAttempts + "): " + beforeIp + " -> " + afterIp + " (" + message + ")"
-                + (reused ? " [AVISO: la IP nueva ya estaba en la lista de quemadas]" : ""));
+                + (reused ? " [AVISO: la IP nueva ya estaba en la lista de quemadas]" : "")
+                + " (sesiones en cola=" + batch.size() + ")");
 
+        startResumeOnly(ctx, batch, afterIp, token);
+    }
+
+    private static void startResumeOnly(final Context ctx, final List<Pending> batch,
+                                        final String ip, final long token) {
+        if (batch == null || batch.isEmpty()) return;
+        resumeWithNewIp(ctx, batch, ip, token);
+    }
+
+    /**
+     * Manda el prompt de continuacion a las sesiones de este ciclo (la que
+     * disparo el cambio y las que esperaban mientras se rotaba). Mantiene
+     * "handling" durante el envio para que un limite nuevo espere en la cola
+     * en vez de rotar otra vez sobre la misma IP recien estrenada; al
+     * terminar, la cola pendiente se reprograma para el siguiente ciclo.
+     */
+    private static void resumeWithNewIp(final Context ctx, final List<Pending> batch,
+                                        final String afterIp, final long token) {
         Thread t = new Thread(() -> {
-            boolean sent = false;
-            String err = "";
+            Set<String> done = new HashSet<>();
             try {
-                sent = sendResumePrompt(port, password, sessionId);
+                for (Pending current : batch) {
+                    synchronized (LOCK) {
+                        if (token != handlingToken) return;
+                    }
+                    if (!LocalRuntime.running()) return;
+                    String sid = current.sessionId;
+                    if (sid == null || !done.add(sid)) continue;
+                    boolean sent = sendResumePrompt(current.port, current.password, sid);
+                    if (sent) {
+                        Log.i(TAG, "sesion " + sid + " reanudada con la IP nueva " + afterIp);
+                    } else {
+                        Log.w(TAG, "no se pudo reanudar " + sid + " tras rotar a " + afterIp);
+                        notifyStopped(ctx, sid, ServerWatch.t(ctx,
+                                "O IP mudou para " + afterIp
+                                        + " mas não foi possível retomar a sessão. Toque para abrir.",
+                                "IP changed to " + afterIp
+                                        + " but the session could not be resumed. Tap to open."));
+                    }
+                    synchronized (LOCK) {
+                        if (token != handlingToken) return;
+                        handlingSince = System.currentTimeMillis();
+                    }
+                }
             } catch (Throwable e) {
-                err = String.valueOf(e.getMessage());
-                Log.w(TAG, "prompt de continuacion: " + e);
+                Log.w(TAG, "fallo en reanudacion: " + e);
             } finally {
+                long waitMs = 0;
+                boolean schedule = false;
                 synchronized (LOCK) {
-                    handling = false;
+                    if (token == handlingToken) {
+                        handling = false;
+                        handlingSince = 0;
+                        handlingToken++;
+                        boolean can = app != null && enabled(app) && WarpClient.enabled(app)
+                                && LocalRuntime.running();
+                        if (can && !pending.isEmpty()) {
+                            if (retryScheduled) {
+                                Log.i(TAG, "quedan " + pending.size()
+                                        + " sesiones en cola; ya hay reintento programado");
+                            } else {
+                                long now = System.currentTimeMillis();
+                                long cooldownMs = 1000L * clamp(app.getSharedPreferences(
+                                        APP_PREFS, Context.MODE_PRIVATE)
+                                        .getInt(PREF_COOLDOWN_SEC, DEFAULT_COOLDOWN_SEC), 0, 3600);
+                                long earliest = lastRotateAt > 0 ? lastRotateAt + cooldownMs : 0;
+                                if (retryNotBefore > earliest) earliest = retryNotBefore;
+                                waitMs = Math.max(250L, earliest - now);
+                                retryScheduled = true;
+                                schedule = true;
+                            }
+                        } else if (!can || pending.isEmpty()) {
+                            retryScheduled = false;
+                            if (!pending.isEmpty()) pending.clear();
+                        }
+                    }
+                }
+                if (schedule) {
+                    Log.i(TAG, "quedan sesiones en cola tras reanudar; siguiente ciclo en "
+                            + waitMs + " ms");
+                    startRetryThread(waitMs);
                 }
             }
-            if (sent) {
-                Log.i(TAG, "sesion " + sessionId + " reanudada con la IP nueva " + afterIp);
-            } else {
-                Log.w(TAG, "no se pudo reanudar " + sessionId + " tras rotar a " + afterIp
-                        + (err.isEmpty() ? "" : ": " + err));
-                notifyStopped(ctx, sessionId, ServerWatch.t(ctx,
+        }, "warp-guard-resume");
+        t.setDaemon(true);
+        try {
+            t.start();
+        } catch (Throwable e) {
+            Log.w(TAG, "no se pudo iniciar el hilo de reanudacion: " + e);
+            synchronized (LOCK) {
+                if (token == handlingToken) {
+                    handling = false;
+                    handlingSince = 0;
+                    handlingToken++;
+                }
+            }
+            if (ctx != null) {
+                notifyStopped(ctx, batch.get(0).sessionId, ServerWatch.t(ctx,
                         "O IP mudou para " + afterIp
                                 + " mas não foi possível retomar a sessão. Toque para abrir.",
                         "IP changed to " + afterIp
                                 + " but the session could not be resumed. Tap to open."));
             }
-        }, "warp-guard-resume");
-        t.setDaemon(true);
-        t.start();
+        }
     }
 
     // ------------------------------------------------------------ API local
 
     private static boolean sendResumePrompt(int port, String password, String sessionId) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            int code = sendResumePromptOnce(port, password, sessionId);
+            if (code >= 200 && code < 300) return true;
+            if (attempt == 0 && (code < 0 || code == 429 || code >= 500)) {
+                Log.w(TAG, "prompt de continuacion fallo (codigo " + code + "); reintento");
+                try {
+                    Thread.sleep(1200);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+                continue;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    private static int sendResumePromptOnce(int port, String password, String sessionId) {
         // API v2 actual (opencode 2.5.x): POST /api/session/:id/prompt {"text": ...}
         try {
             JSONObject body = new JSONObject().put("text", RESUME_TEXT);
@@ -479,12 +905,13 @@ final class WarpGuard {
                     "/api/session/" + enc(sessionId) + "/prompt", body, 15000, 30000);
             if (code >= 200 && code < 300) {
                 Log.i(TAG, "prompt de continuacion enviado (API v2) session=" + sessionId);
-                return true;
+                return code;
             }
-            if (code != 404 && code != 405) return false;
+            if (code != 404 && code != 405) return code;
             Log.i(TAG, "API v2 no disponible (HTTP " + code + "); se prueba la API antigua");
         } catch (Exception e) {
             Log.w(TAG, "prompt API v2: " + e);
+            return -1;
         }
 
         // API antigua (opencode 2.2.x, como MainActivity.sendSharePrompt).
@@ -496,19 +923,20 @@ final class WarpGuard {
             int code = postJson(port, password, path + "/prompt_async", body, 15000, 30000);
             if (code >= 200 && code < 300) {
                 Log.i(TAG, "prompt de continuacion enviado (prompt_async) session=" + sessionId);
-                return true;
+                return code;
             }
             if (code == 404) {
                 int code2 = postJson(port, password, path + "/message", body, 15000, 60000);
                 if (code2 >= 200 && code2 < 300) {
                     Log.i(TAG, "prompt de continuacion enviado (message) session=" + sessionId);
-                    return true;
                 }
+                return code2;
             }
+            return code;
         } catch (Exception e) {
             Log.w(TAG, "prompt API antigua: " + e);
+            return -1;
         }
-        return false;
     }
 
     private static int postJson(int port, String password, String path, JSONObject body,
