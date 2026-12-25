@@ -125,10 +125,16 @@ public class LocalServerService extends Service {
         // Se salta mientras el instalador trabaja para no competir por los
         // mismos ficheros; al terminar, LocalToolbox ya refresca una vez.
         new Thread(() -> {
-            String lastSig = "";
+            // La primera firma se toma tras esperar un poco: mientras tanto
+            // el runtime ya genero el resolvedor por su cuenta. Despues de
+            // refrescar se vuelve a leer la firma para absorber los cambios
+            // que el propio fixup/refresh hacen en bin/ (mtime por rename);
+            // sin esto la firma cambiaba siempre y el bucle reescribia cada
+            // 5 s aunque no se hubiera instalado ningun paquete.
+            String lastSig = null;
             while (!Thread.currentThread().isInterrupted()) {
                 try {
-                    Thread.sleep(5000);
+                    Thread.sleep(6000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;
@@ -137,10 +143,14 @@ public class LocalServerService extends Service {
                     if (ToolboxService.isRunning()) continue;
                     java.io.File pref = LocalToolbox.prefix(getApplicationContext());
                     String sig = LocalToolbox.prefixSignature(pref);
-                    if (!sig.equals(lastSig)) {
+                    if (lastSig == null) {
                         lastSig = sig;
+                        continue;
+                    }
+                    if (!sig.equals(lastSig)) {
                         LocalToolbox.fixupPrefix(pref);
                         CommandResolver.refresh(getApplicationContext());
+                        lastSig = LocalToolbox.prefixSignature(pref);
                     }
                 } catch (Exception ignored) {
                 }

@@ -5,9 +5,10 @@ import android.util.Log;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -204,21 +205,38 @@ public final class CommandResolver {
     }
 
     private static void write(File file, String body) throws IOException {
+        // Si el fichero ya tiene exactamente el mismo contenido no se
+        // reescribe: evita cambiar el mtime de bin/ (que realimentaba el
+        // vigilante del prefijo) y ahorra I/O en cada regeneracion.
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        try {
+            if (file.isFile() && !java.nio.file.Files.isSymbolicLink(file.toPath())
+                    && java.util.Arrays.equals(
+                            java.nio.file.Files.readAllBytes(file.toPath()), bytes)) {
+                //noinspection ResultOfMethodCallIgnored
+                file.setExecutable(true, true);
+                //noinspection ResultOfMethodCallIgnored
+                file.setReadable(true, false);
+                return;
+            }
+        } catch (Exception ignored) {
+        }
         // Escritura atomica: el shell del agente puede estar leyendo oc-shell
         // o el env mientras se regeneran. Un rename entrega siempre una
         // version completa, nunca un script a medias.
-        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
-        try (FileWriter w = new FileWriter(tmp, false)) {
-            w.write(body);
+        File tmp = new File(file.getParentFile(), "." + file.getName() + ".tmp");
+        try (FileOutputStream w = new FileOutputStream(tmp)) {
+            w.write(bytes);
         }
         //noinspection ResultOfMethodCallIgnored
         tmp.setExecutable(true, true);
         //noinspection ResultOfMethodCallIgnored
         tmp.setReadable(true, false);
         if (!tmp.renameTo(file)) {
-            // Sistema de archivos sin rename atomico: se escribe directo.
-            try (FileWriter w = new FileWriter(file, false)) {
-                w.write(body);
+            // Sistema de archivos sin rename atomico (o enlace existente): se
+            // escribe directo.
+            try (FileOutputStream w = new FileOutputStream(file)) {
+                w.write(bytes);
             }
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();

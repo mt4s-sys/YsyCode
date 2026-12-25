@@ -1608,15 +1608,37 @@ public final class LocalToolbox {
                 target = tool.getAbsolutePath().replace("/data/user/0/", "/data/data/");
             }
             File w = new File(new File(pref, "bin"), name);
-            // Borra enlace roto o fichero anterior.
-            try { w.delete(); } catch (Exception ignored) { }
             String body = "#!/system/bin/sh\n"
                     + "LD_LIBRARY_PATH=" + q(libPath) + " /system/bin/linker64 "
                     + q(target) + " \"$@\"\n";
             try {
-                java.io.FileWriter fw = new java.io.FileWriter(w, false);
-                fw.write(body);
-                fw.close();
+                byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                // Si el envoltorio ya existe con el mismo contenido no se
+                // toca: reescribirlo cambiaba el mtime de bin/ y realimentaba
+                // el vigilante del prefijo.
+                if (w.isFile() && !java.nio.file.Files.isSymbolicLink(w.toPath())
+                        && java.util.Arrays.equals(
+                                java.nio.file.Files.readAllBytes(w.toPath()), bytes)) {
+                    w.setExecutable(true, true);
+                    w.setReadable(true, true);
+                    continue;
+                }
+                if (java.nio.file.Files.isSymbolicLink(w.toPath())) {
+                    // Borra enlace roto o fichero anterior.
+                    //noinspection ResultOfMethodCallIgnored
+                    w.delete();
+                }
+                File tmp = new File(w.getParentFile(), "." + w.getName() + ".tmp");
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                    out.write(bytes);
+                }
+                if (!tmp.renameTo(w)) {
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(w)) {
+                        out.write(bytes);
+                    }
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                }
                 w.setExecutable(true, true);
                 w.setReadable(true, true);
             } catch (Exception e) {

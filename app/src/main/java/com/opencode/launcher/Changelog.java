@@ -13,11 +13,39 @@ final class Changelog {
     }
 
     static String[] forVersion(String version, boolean en) {
+        if ("5.0.6".equals(version)) return en ? EN_506 : ES_506;
         if ("5.0.5".equals(version)) return en ? EN_505 : ES_505;
         if ("5.0.4".equals(version)) return en ? EN_504 : ES_504;
         if ("5.0.3".equals(version)) return en ? EN_503 : ES_503;
         return en ? EN_GENERIC : ES_GENERIC;
     }
+
+    private static final String[] ES_506 = new String[]{
+            "O app parou de regenerar o ambiente a cada poucos segundos: "
+                    + "agora só faz isso quando você instala ou remove uma "
+                    + "ferramenta, então o celular não gasta mais CPU e "
+                    + "disco à toa.",
+            "O chat ficou mais leve: fundos e brilhos pesados viraram cores "
+                    + "planas e as animações contínuas do splash e do agente "
+                    + "foram desligadas.",
+            "O aviso de limite free não é mais conferido a cada quadro do "
+                    + "streaming; só é analisado quando aparece.",
+            "A abertura termina mais rápido e a folha de controles só se "
+                    + "redesenha quando algo muda de verdade."
+    };
+
+    private static final String[] EN_506 = new String[]{
+            "The app no longer regenerates its environment every few "
+                    + "seconds: it only does that when you install or remove "
+                    + "a tool, so the phone stops wasting CPU and disk.",
+            "The chat feels lighter: heavy backgrounds and glows became flat "
+                    + "colors and the continuous splash and agent animations "
+                    + "were turned off.",
+            "The free-limit dialog is no longer checked on every streaming "
+                    + "frame; it is only inspected when it appears.",
+            "Startup finishes sooner and the controls sheet only redraws "
+                    + "when something actually changes."
+    };
 
     private static final String[] ES_505 = new String[]{
             "WARP mais firme: o túnel só é ativado depois de confirmar a "

@@ -5,12 +5,12 @@ import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 
-/** Aneis orbitais do splash: circulos concentricos, arcos girando em
- *  direcoes opostas, anel tracejado e pontos orbitando o logo Ysy. */
+/** Aneis orbitais do splash: circulos concentricos, arcos e anel tracejado
+ *  ao redor do logo Ysy. Desenho estatico para nao gastar quadros durante o
+ *  arranque (antes redesenha a 60 fps ate o splash sumir). */
 public class SplashOrbitView extends View {
 
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -78,8 +78,8 @@ public class SplashOrbitView extends View {
         float rMid = 66f * u;
         float rOuter = 77f * u;
 
-        long now = SystemClock.uptimeMillis();
-        float deg = (now % 18000L) / 18000f * 360f;
+        // Angulo fixo: um so desenho por invalidacao do sistema.
+        float deg = 24f;
 
         // Aneis estaticos bem discretos.
         ringPaint.setColor(0x265EEAD4);
@@ -120,7 +120,5 @@ public class SplashOrbitView extends View {
         canvas.drawCircle(x2, y2, 5f * u, glowPaint);
         dotPaint.setColor(0xCCE6EDF3);
         canvas.drawCircle(x2, y2, 1.9f * u, dotPaint);
-
-        if (isShown()) postInvalidateOnAnimation();
     }
 }

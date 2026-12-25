@@ -85,34 +85,8 @@
     }
   } catch (e) { /* sin bloqueo de fetch */ }
 
-  try {
-    var shellStyle = document.createElement("style");
-    shellStyle.textContent =
-      '[data-component="settings-row"]:has([data-action="settings-shell"])' +
-      "{display:none!important}";
-    (document.head || document.documentElement).appendChild(shellStyle);
-
-    var hasSelector = false;
-    try {
-      hasSelector = !!(window.CSS && CSS.supports && CSS.supports("selector(:has(*))"));
-    } catch (e) {}
-    if (!hasSelector) {
-      /* WebView antiguo sin :has(): se oculta la fila en cuanto aparece. */
-      var hideShellRow = function () {
-        var el = document.querySelector('[data-action="settings-shell"]');
-        if (!el) return false;
-        var row = el.closest ? el.closest('[data-component="settings-row"]') : null;
-        if (row) row.style.setProperty("display", "none", "important");
-        return true;
-      };
-      if (!hideShellRow()) {
-        var shellObs = new MutationObserver(function () {
-          if (hideShellRow()) shellObs.disconnect();
-        });
-        shellObs.observe(document.documentElement, { childList: true, subtree: true });
-      }
-    }
-  } catch (e) { /* sin ocultar la fila */ }
+  /* La fila de shell (y tema/fuente) se oculta por JS con ysyHideLockedRows():
+     sin :has() en CSS, que obligaba a recalcular estilos en cada cambio. */
 
   try {
     /* 3) descargas: el <a download> con blob: se resuelve aqui */
@@ -280,6 +254,7 @@
     try {
       document.documentElement.dataset.theme = "oc-2";
       document.documentElement.dataset.colorScheme = ysySysDark() ? "dark" : "light";
+      document.documentElement.dataset.motion = "reduce";
     } catch (e) {}
 
     var YSY_CSS = `
@@ -463,7 +438,7 @@ html[data-color-scheme="dark"]{
   --ysy-table-shadow:0 10px 26px rgba(0,0,0,.18);
   --ysy-tool-bg:rgba(18,22,26,.62);
   --ysy-tool-bg-hover:rgba(23,29,34,.88);
-  --ysy-composer-bg:linear-gradient(180deg,rgba(23,29,34,.96),rgba(18,22,26,.98));
+  --ysy-composer-bg:#12161a;
   --ysy-composer-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 34px rgba(0,0,0,.36);
   --ysy-composer-focus-border:rgba(94,234,212,.52);
   --ysy-composer-focus-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 0 0 3px rgba(94,234,212,.12),0 12px 34px rgba(0,0,0,.38);
@@ -502,7 +477,7 @@ html[data-color-scheme="dark"]{
   --ysy-shimmer-peak:#5eead4;
   --ysy-chat-bottom-glow:rgba(20,184,166,.09);
   /* YsyCode: identidade global (header, home, drawer, sessao) */
-  --ysy-titlebar-bg:linear-gradient(180deg,rgba(18,22,26,.97),rgba(7,9,11,.98));
+  --ysy-titlebar-bg:#0e1216;
   --ysy-brand-bg:linear-gradient(135deg,rgba(20,184,166,.20),rgba(23,29,34,.78) 58%,rgba(12,16,19,.86));
   --ysy-brand-border:rgba(94,234,212,.32);
   --ysy-brand-shadow:0 0 18px rgba(20,184,166,.20),inset 0 1px 0 rgba(255,255,255,.06);
@@ -674,7 +649,7 @@ html[data-color-scheme="light"]{
   --ysy-table-shadow:0 6px 18px rgba(13,20,18,.05);
   --ysy-tool-bg:rgba(242,247,245,.72);
   --ysy-tool-bg-hover:rgba(233,240,238,.92);
-  --ysy-composer-bg:linear-gradient(180deg,#ffffff,#f7fbf9);
+  --ysy-composer-bg:#ffffff;
   --ysy-composer-shadow:0 1px 0 #ffffff inset,0 10px 28px rgba(13,20,18,.08);
   --ysy-composer-focus-border:rgba(13,148,136,.45);
   --ysy-composer-focus-shadow:0 0 0 3px rgba(13,148,136,.10),0 10px 28px rgba(13,20,18,.09);
@@ -713,7 +688,7 @@ html[data-color-scheme="light"]{
   --ysy-shimmer-peak:#0f766e;
   --ysy-chat-bottom-glow:rgba(13,148,136,.08);
   /* YsyCode: identidade global (Paper claro) */
-  --ysy-titlebar-bg:linear-gradient(180deg,rgba(255,255,255,.97),rgba(240,248,246,.94));
+  --ysy-titlebar-bg:#ffffff;
   --ysy-brand-bg:linear-gradient(135deg,rgba(20,184,166,.14),rgba(255,255,255,.92) 58%,rgba(243,250,248,.92));
   --ysy-brand-border:rgba(13,148,136,.26);
   --ysy-brand-shadow:0 4px 14px rgba(13,148,136,.12),inset 0 1px 0 #ffffff;
@@ -729,30 +704,18 @@ html[data-color-scheme="light"]{
 ::selection{background:rgba(94,234,212,.30)}
 *{accent-color:var(--v2-background-bg-accent,#14b8a6)}
 
-/* ---------- ajustes fixos: esconder linhas de tema/fonte/shell ---------- */
-[data-component="settings-row"]:has([data-action="settings-shell"]),
-[data-component="settings-row"]:has([data-action="settings-theme"]),
-[data-component="settings-row"]:has([data-action="settings-color-scheme"]),
-[data-component="settings-row"]:has([data-action="settings-font"]),
-[data-component="settings-row"]:has([data-action="settings-ui-font"]),
-[data-component="settings-row"]:has([data-action="settings-terminal-font"]),
-[data-component="settings-row"]:has([data-action="settings-code-font"]),
-[data-component="settings-row"]:has([data-action^="settings-theme"]),
-[data-component="settings-row"]:has([data-action^="settings-color-scheme"]),
-[data-component="settings-row"]:has([data-action^="settings-font"]){display:none !important}
+/* ---------- ajustes fixos: esconder linhas de tema/fonte/shell ----------
+   As linhas sao ocultadas por JS (ysyHideLockedRows), sem seletores :has()
+   que pesam na recalculo de estilo a cada atualizacao do chat. */
 
 /* ---------- YsyCode: sem ruido de atualizacao ---------- */
 [data-slot="titlebar-update"]{display:none !important}
 
-/* ---------- YsyCode: chat rico ---------- */
-html[data-color-scheme] [data-slot="session-chat-panel"]{
-  background-color:var(--v2-background-bg-base) !important;
-  background-image:radial-gradient(820px 380px at 50% -140px,var(--ysy-chat-glow),transparent 72%),radial-gradient(560px 280px at 50% 110%,var(--ysy-chat-bottom-glow),transparent 72%) !important;
-  background-repeat:no-repeat !important;
-}
+/* ---------- YsyCode: chat rico (fundos planos, sem gradientes pesados) ---------- */
+html[data-color-scheme] [data-slot="session-chat-panel"],
 html[data-color-scheme] [data-component="new-session"]{
-  background-image:radial-gradient(700px 320px at 50% -90px,var(--ysy-chat-glow),transparent 72%) !important;
-  background-repeat:no-repeat !important;
+  background-color:var(--v2-background-bg-base) !important;
+  background-image:none !important;
 }
 
 /* bolhas do usuario */
@@ -1012,7 +975,7 @@ html[data-color-scheme] [data-component="tool-output"] pre{
 
 /* composer / prompt */
 html[data-color-scheme] [data-component="session-composer-dock"]{
-  background:linear-gradient(to top,var(--v2-background-bg-base) 58%,transparent) !important;
+  background:var(--v2-background-bg-base) !important;
 }
 html[data-color-scheme] [data-component="composer"]{
   background:var(--ysy-composer-bg) !important;
@@ -1127,11 +1090,10 @@ html[data-color-scheme] .scroll-view__thumb[data-orientation="vertical"][data-dr
 }
 
 /* ---------- Paper claro: fundo e cartoes ---------- */
-html[data-color-scheme="light"] [data-component="new-session"]{
-  background-image:radial-gradient(900px 420px at 50% -160px,var(--ysy-chat-glow),transparent 72%),linear-gradient(180deg,#fcfefd 0%,#f8fbfa 55%,#f4f8f7 100%) !important;
-}
+html[data-color-scheme="light"] [data-component="new-session"],
 html[data-color-scheme="light"] [data-slot="session-chat-panel"]{
-  background-image:radial-gradient(900px 420px at 50% -160px,var(--ysy-chat-glow),transparent 72%),radial-gradient(560px 280px at 50% 110%,var(--ysy-chat-bottom-glow),transparent 72%),linear-gradient(180deg,#fcfefd 0%,#f8fbfa 55%,#f4f8f7 100%) !important;
+  background-color:var(--v2-background-bg-base) !important;
+  background-image:none !important;
 }
 html[data-color-scheme="light"] .ysy-hero-mark img{
   box-shadow:0 14px 32px rgba(13,20,18,.16),0 0 0 1px rgba(13,148,136,.18),0 0 28px rgba(20,184,166,.18) !important;
@@ -1162,13 +1124,10 @@ html[data-color-scheme="light"] .ysy-suggestion:hover{
 #ysy-empty-hero{
   display:flex;flex-direction:column;align-items:center;text-align:center;
   gap:7px;margin:0 auto 14px;padding:0 6px;max-width:560px;width:100%;
-  pointer-events:auto;animation:ysyHeroIn .55s cubic-bezier(.2,.7,.2,1) both;
+  pointer-events:auto;
 }
 .ysy-hero-mark{position:relative;width:78px;height:78px;display:flex;align-items:center;justify-content:center;margin-bottom:2px}
-.ysy-hero-mark::before{
-  content:"";position:absolute;inset:-22px;background:var(--ysy-hero-glow);
-  pointer-events:none;
-}
+.ysy-hero-mark::before{display:none!important}
 .ysy-hero-mark img{
   position:relative;width:66px;height:66px;border-radius:19px;display:block;
   box-shadow:0 12px 32px rgba(0,0,0,.34),0 0 0 1px rgba(94,234,212,.18),0 0 24px rgba(94,234,212,.18);
@@ -1213,10 +1172,9 @@ html[data-color-scheme="light"] .ysy-suggestion:hover{
 .ysy-avatar svg{width:16px;height:16px;display:block}
 [data-slot="session-turn-thinking"],
 [data-slot="session-turn-thinking"] [role="status"]{
-  color:transparent !important;
-  background:linear-gradient(90deg,var(--v2-text-text-muted) 0%,var(--v2-text-text-muted) 34%,var(--ysy-shimmer-peak) 50%,var(--v2-text-text-muted) 66%,var(--v2-text-text-muted) 100%);
-  background-size:220% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  color:var(--v2-text-text-muted) !important;
+  background:none !important;
+  -webkit-text-fill-color:currentColor !important;
   font-weight:560;
 }
 [data-slot="session-turn-thinking"] [data-component="spinner"]{
@@ -1508,8 +1466,7 @@ html[data-color-scheme] [data-slot="mobile-tabs-trigger"]{
 /* ---------- home / lista de sessoes com marca ---------- */
 html[data-color-scheme] [data-slot="home-panel"]{
   background-color:var(--v2-background-bg-base)!important;
-  background-image:radial-gradient(620px 260px at 50% -90px,var(--ysy-chat-glow),transparent 72%)!important;
-  background-repeat:no-repeat!important;
+  background-image:none!important;
   box-shadow:inset 0 0 0 1px var(--v2-border-border-muted),var(--v2-elevation-raised)!important;
 }
 #ysy-home-brand{
@@ -1517,16 +1474,12 @@ html[data-color-scheme] [data-slot="home-panel"]{
   flex:0 0 auto;align-self:center;width:calc(100% - 20px);max-width:1080px;
   margin:10px 10px 2px;padding:12px 14px;border-radius:16px;overflow:hidden;
   border:1px solid var(--ysy-brand-border);background:var(--ysy-home-card-bg);
-  box-shadow:var(--ysy-brand-shadow),0 10px 26px rgba(0,0,0,.16);
-  animation:ysyHeroIn .42s cubic-bezier(.2,.7,.2,1) both;
+  box-shadow:var(--ysy-brand-shadow),0 6px 18px rgba(0,0,0,.18);
 }
 @media (min-width:600px){
   #ysy-home-brand{gap:14px;width:calc(100% - 32px);margin:14px 16px 4px;padding:15px 18px}
 }
-#ysy-home-brand::before{
-  content:"";position:absolute;inset:-40% -10% auto auto;width:190px;height:190px;border-radius:50%;
-  background:radial-gradient(circle,rgba(94,234,212,.22),transparent 68%);pointer-events:none;
-}
+#ysy-home-brand::before{display:none!important}
 #ysy-home-brand img{
   width:44px;height:44px;border-radius:13px;display:block;flex:0 0 auto;position:relative;
   box-shadow:0 10px 24px rgba(0,0,0,.28),0 0 0 1px rgba(94,234,212,.22),0 0 22px rgba(20,184,166,.25);
@@ -2362,6 +2315,12 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
     animation:none!important;
   }
 }
+html[data-motion="reduce"] #ysy-empty-hero,
+html[data-motion="reduce"] #ysy-home-brand,
+html[data-motion="reduce"] .ysy-tool-status[data-state="running"]::before,
+html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="spinner"]{
+  animation:none!important;
+}
 `;
 
     var styleEl = document.createElement("style");
@@ -2656,7 +2615,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
     var ysyDirtyTools = new Set();
     var ysyDirty = {
       hero: false, chrome: false, sessionBrands: false,
-      sidebar: false, hideRows: false, route: false
+      sidebar: false, hideRows: false, route: false, dialog: false
     };
     var ysyFlushQueued = false;
     var ysyObs = null;
@@ -2689,6 +2648,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
       if (tool && !inToolOutput) ysyDirtyTools.add(tool);
       if (inToolOutput) return;
       try {
+        if (el.closest('[data-component="dialog-v2"]') || el.matches('[data-component="dialog-v2"]')) ysyDirty.dialog = true;
         if (el.closest('[data-component="new-session"]') || el.matches('[data-component="new-session"]')) ysyDirty.hero = true;
         if (el.closest('[data-session-title]') || el.matches('[data-session-title]')) ysyDirty.sessionBrands = true;
         if (el.closest('[data-slot="home-session-row-container"]') || el.matches('[data-slot="home-sessions-list"]')) ysyDirty.sidebar = true;
@@ -2712,6 +2672,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
         for (var j = 0; j < tools.length; j++) ysyDirtyTools.add(tools[j]);
         if (node.querySelector('[data-slot="home-sessions-list"], [data-component="home-session-row-container"]')) ysyDirty.sidebar = true;
         if (node.querySelector('[data-component="settings-row"]')) ysyDirty.hideRows = true;
+        if (node.matches('[data-component="dialog-v2"]') || node.querySelector('[data-component="dialog-v2"]')) ysyDirty.dialog = true;
         if (node.querySelector('[data-session-title]')) ysyDirty.sessionBrands = true;
         if (node.querySelector('header[data-slot="titlebar-v2"], [data-slot="home-panel"], [data-slot="mobile-tabs-drawer"]')) ysyDirty.chrome = true;
         if (node.querySelector('[data-component="new-session"]')) ysyDirty.hero = true;
@@ -2746,12 +2707,16 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
         }
         if (ysyDirty.route) {
           ysyDirty.route = false;
+          ysyDirty.dialog = true;
           try { ysyEnsureEmptyHero(); } catch (e) {}
           try { ysyEnsureChrome(); } catch (e) {}
           try { ysyHideLockedRows(); } catch (e) {}
           try { ysyEnhanceSidebar(); } catch (e) {}
         }
-        try { ysyDismissUpsell(); } catch (e) {}
+        if (ysyDirty.dialog) {
+          ysyDirty.dialog = false;
+          try { ysyDismissUpsell(); } catch (e) {}
+        }
         if (ysyObs) { try { ysyObs.takeRecords(); } catch (e) {} }
       } catch (e) {}
     }
@@ -2805,6 +2770,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
         ysyDirty.sidebar = true;
         ysyDirty.hero = true;
         ysyDirty.chrome = true;
+        ysyDirty.dialog = true;
         ysyQueueFlush();
       } catch (e) {}
     }
@@ -3035,6 +3001,7 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
        sessao sozinho. O aviso de limite free do runtime so interrompe a
        conversa: fecha pelo X (que apenas fecha, sem abrir "conectar provedor"
        nem marcar "nao mostrar novamente"). */
+    var ysyUpsellTimer = null;
     function ysyDismissUpsell() {
       try {
         var dialogs = document.querySelectorAll('[data-component="dialog-v2"]');
@@ -3048,7 +3015,17 @@ html[data-color-scheme] [data-slot="composer-controls"] :is([data-action="compos
         }
         if (!candidates.length) return;
         if (typeof window.__ysyRefreshStatus === "function") window.__ysyRefreshStatus();
-        if (!pillStatus.warpReady) return;
+        if (!pillStatus.warpReady) {
+          // WARP ainda verificando: tenta de novo so este dialogo, sem
+          // varrer o DOM em cada quadro do streaming.
+          if (!ysyUpsellTimer) {
+            ysyUpsellTimer = setTimeout(function () {
+              ysyUpsellTimer = null;
+              ysyDismissUpsell();
+            }, 1000);
+          }
+          return;
+        }
         for (var j = 0; j < candidates.length; j++) {
           var dlg = candidates[j];
           if (dlg.getAttribute("data-ysy-upsell") === "1") continue;

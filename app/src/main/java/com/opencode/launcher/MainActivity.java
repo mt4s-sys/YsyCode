@@ -188,6 +188,8 @@ public class MainActivity extends AppCompatActivity {
     /** Progreso maximo alcanzado en esta pasada (nunca retrocede). */
     private int splashProgressPct = 0;
     private long splashStart = 0;
+    /** Ultima foto de la hoja de controles: evita repintar si nada cambio. */
+    private String sheetFingerprint = "";
     private String pendingSplashSnack;
     private boolean fullscreen = false;
     /** Alto del teclado en px; 0 cuando esta oculto. */
@@ -3816,6 +3818,7 @@ public class MainActivity extends AppCompatActivity {
         View content = getLayoutInflater().inflate(R.layout.sheet_controls, null);
         dialog.setContentView(content);
         styleShareSheet(dialog);
+        sheetFingerprint = "";
 
         refreshControlsSheet(content);
 
@@ -3925,11 +3928,14 @@ public class MainActivity extends AppCompatActivity {
             public void run() {
                 if (!dialog.isShowing()) return;
                 refreshControlsSheet(content);
-                sheetHandler.postDelayed(this, 700);
+                sheetHandler.postDelayed(this, 900);
             }
         };
-        sheetHandler.postDelayed(sheetTick, 450);
-        dialog.setOnDismissListener(d -> sheetHandler.removeCallbacks(sheetTick));
+        sheetHandler.postDelayed(sheetTick, 350);
+        dialog.setOnDismissListener(d -> {
+            sheetHandler.removeCallbacks(sheetTick);
+            sheetFingerprint = "";
+        });
     }
 
     private void tintDot(View dot, int color) {
@@ -3940,6 +3946,24 @@ public class MainActivity extends AppCompatActivity {
     /** Refresca textos, puntos e interruptores de la hoja de controles. */
     private void refreshControlsSheet(View root) {
         if (root == null) return;
+        // Sondeo periodico: si nada cambio, no se reescriben textos ni se
+        // recolocan interruptores (cada setText provocaba medir y redibujar
+        // la hoja entera cada 700 ms mientras el chat corre detras).
+        String snapPrompt = AutoJb.prompt(this).trim();
+        String fp = serverOpen + "|" + fullscreen + "|" + BuildConfig.V2_LAB
+                + "|" + WarpClient.enabled(this)
+                + "|" + WarpGuard.enabled(this)
+                + "|" + AutoJb.enabled(this)
+                + "|" + snapPrompt.length()
+                + "|" + WarpClient.running()
+                + "|" + WarpClient.rotatingNow()
+                + "|" + WarpClient.busy()
+                + "|" + WarpClient.stateName()
+                + "|" + WarpClient.lastError()
+                + "|" + WarpClient.egress()
+                + "|" + appUpdatePending + "|" + appUpdTag;
+        if (fp.equals(sheetFingerprint)) return;
+        sheetFingerprint = fp;
         boolean server = serverOpen;
         boolean warp = WarpClient.enabled(this);
         boolean guard = WarpGuard.enabled(this);
@@ -4662,74 +4686,43 @@ public class MainActivity extends AppCompatActivity {
 
         View backdrop = findViewById(R.id.splashBackdrop);
         backdrop.setAlpha(0f);
-        backdrop.animate().alpha(1f).setDuration(520).start();
+        backdrop.animate().alpha(1f).setDuration(240).start();
 
-        prepSplashIntro(splashOrbit, 0.78f, 0);
-        prepSplashIntro(splashHalo, 0.88f, 0);
-        prepSplashIntro(logo, 0.62f, 14);
-        prepSplashIntro(splashTitle, 1f, 16);
-        prepSplashIntro(splashTagline, 1f, 12);
-        prepSplashIntro(splashProgressWrap, 1f, 10);
-        prepSplashIntro(splashStatusPill, 1f, 10);
-        prepSplashIntro(splashFooter, 1f, 8);
+        // Entrada unica e curta: sem botoes/aneis pulsando em loop nem
+        // brilho deslizando para sempre. O splash costuma ficar visivel
+        // enquanto o runtime sobe; animacoes infinitas seguravam a GPU e o
+        // compositor ocupados o arranque inteiro.
+        if (splashProgressShimmer != null) splashProgressShimmer.setVisibility(View.GONE);
+        if (splashStatusDot != null) splashStatusDot.setAlpha(1f);
+
+        prepSplashIntro(splashOrbit, 0.80f, 0);
+        prepSplashIntro(logo, 0.66f, 10);
+        prepSplashIntro(splashTitle, 1f, 10);
+        prepSplashIntro(splashTagline, 1f, 8);
+        prepSplashIntro(splashProgressWrap, 1f, 8);
+        prepSplashIntro(splashStatusPill, 1f, 8);
+        prepSplashIntro(splashFooter, 1f, 6);
 
         DecelerateInterpolator dec = new DecelerateInterpolator();
+        if (splashHalo != null) {
+            splashHalo.setAlpha(0f);
+            splashHalo.animate().alpha(0.72f).setDuration(320).setInterpolator(dec).start();
+        }
         splashOrbit.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setStartDelay(40).setDuration(680).setInterpolator(dec).start();
-        splashHalo.animate().alpha(0.72f).scaleX(1f).scaleY(1f)
-                .setStartDelay(90).setDuration(540).setInterpolator(dec)
-                .withEndAction(() -> {
-                    if (splashDone || splashHalo == null) return;
-                    splashHaloAnim = ObjectAnimator.ofPropertyValuesHolder(splashHalo,
-                            PropertyValuesHolder.ofFloat("alpha", 0.72f, 0.30f),
-                            PropertyValuesHolder.ofFloat("scaleX", 0.94f, 1.09f),
-                            PropertyValuesHolder.ofFloat("scaleY", 0.94f, 1.09f));
-                    splashHaloAnim.setDuration(1700);
-                    splashHaloAnim.setRepeatMode(ValueAnimator.REVERSE);
-                    splashHaloAnim.setRepeatCount(ValueAnimator.INFINITE);
-                    splashHaloAnim.setInterpolator(new LinearInterpolator());
-                    splashHaloAnim.start();
-                }).start();
+                .setDuration(380).setInterpolator(dec).start();
         logo.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setStartDelay(110).setDuration(580)
-                .setInterpolator(new OvershootInterpolator(1.15f)).start();
+                .setStartDelay(30).setDuration(360)
+                .setInterpolator(new OvershootInterpolator(1.1f)).start();
         splashTitle.animate().alpha(1f).translationY(0f)
-                .setStartDelay(220).setDuration(420).setInterpolator(dec).start();
+                .setStartDelay(80).setDuration(220).setInterpolator(dec).start();
         splashTagline.animate().alpha(1f).translationY(0f)
-                .setStartDelay(290).setDuration(420).setInterpolator(dec).start();
+                .setStartDelay(110).setDuration(220).setInterpolator(dec).start();
         splashProgressWrap.animate().alpha(1f).translationY(0f)
-                .setStartDelay(350).setDuration(420).setInterpolator(dec).start();
+                .setStartDelay(140).setDuration(220).setInterpolator(dec).start();
         splashStatusPill.animate().alpha(1f).translationY(0f)
-                .setStartDelay(420).setDuration(420).setInterpolator(dec).start();
+                .setStartDelay(170).setDuration(220).setInterpolator(dec).start();
         splashFooter.animate().alpha(1f).translationY(0f)
-                .setStartDelay(520).setDuration(480).setInterpolator(dec).start();
-
-        if (splashStatusDot != null) {
-            splashStatusDot.setAlpha(1f);
-            splashDotAnim = ObjectAnimator.ofFloat(splashStatusDot, "alpha", 1f, 0.35f);
-            splashDotAnim.setDuration(850);
-            splashDotAnim.setStartDelay(620);
-            splashDotAnim.setRepeatMode(ValueAnimator.REVERSE);
-            splashDotAnim.setRepeatCount(ValueAnimator.INFINITE);
-            splashDotAnim.setInterpolator(new LinearInterpolator());
-            splashDotAnim.start();
-        }
-        if (splashProgressContainer != null && splashProgressShimmer != null) {
-            splashProgressContainer.post(() -> {
-                if (splashDone || splashProgressContainer == null
-                        || splashProgressShimmer == null) return;
-                int w = splashProgressContainer.getWidth();
-                if (w <= 0) return;
-                splashProgressShimmer.setTranslationX(-w);
-                splashShimmerAnim = ObjectAnimator.ofFloat(
-                        splashProgressShimmer, "translationX", -w, (float) w);
-                splashShimmerAnim.setDuration(1500);
-                splashShimmerAnim.setStartDelay(420);
-                splashShimmerAnim.setRepeatCount(ValueAnimator.INFINITE);
-                splashShimmerAnim.setInterpolator(new LinearInterpolator());
-                splashShimmerAnim.start();
-            });
-        }
+                .setStartDelay(200).setDuration(240).setInterpolator(dec).start();
     }
 
     private void prepSplashIntro(View v, float scale, int dyDp) {
@@ -4781,24 +4774,23 @@ public class MainActivity extends AppCompatActivity {
             pendingRetry = null;
         }
         if (splashRetry != null) splashRetry.setVisibility(View.GONE);
-        // Tiempo minimo en pantalla para que no parpadee.
-        long wait = Math.max(0, 900 - (SystemClock.uptimeMillis() - splashStart));
+        // Tiempo minimo en pantalla para que no parpadee (curto: abrir rapido).
+        long wait = Math.max(0, 280 - (SystemClock.uptimeMillis() - splashStart));
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            // Transicao splash -> app: o splash cresce e some enquanto o app
-            // entra com fade + micro escala (sem salto seco).
+            // Transicao splash -> app: fade curto do splash e entrada do app.
             if (cardWeb != null && cardWeb.getVisibility() == View.VISIBLE) {
                 cardWeb.animate().cancel();
                 cardWeb.setAlpha(0f);
-                cardWeb.setScaleX(0.975f);
-                cardWeb.setScaleY(0.975f);
-                cardWeb.setTranslationY(dp(10));
+                cardWeb.setScaleX(0.985f);
+                cardWeb.setScaleY(0.985f);
+                cardWeb.setTranslationY(dp(6));
                 cardWeb.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                        .setStartDelay(40).setDuration(480)
+                        .setDuration(240)
                         .setInterpolator(new DecelerateInterpolator()).start();
             }
             if (splash != null) {
-                splash.animate().alpha(0f).scaleX(1.035f).scaleY(1.035f)
-                        .setDuration(420)
+                splash.animate().alpha(0f)
+                        .setDuration(220)
                         .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(() -> {
                             splash.setVisibility(View.GONE);
@@ -4809,11 +4801,11 @@ public class MainActivity extends AppCompatActivity {
                         }).start();
             } else {
                 new Handler(Looper.getMainLooper())
-                        .postDelayed(this::afterSplashHidden, 420);
+                        .postDelayed(this::afterSplashHidden, 220);
             }
             if (!chatOnly()) {
                 boxContent.animate().alpha(1f).translationY(0f)
-                        .setDuration(400).setInterpolator(new DecelerateInterpolator()).start();
+                        .setDuration(240).setInterpolator(new DecelerateInterpolator()).start();
             }
         }, wait);
     }
@@ -4891,7 +4883,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         splashBarAnim = ValueAnimator.ofInt(cur, target);
-        splashBarAnim.setDuration(Math.min(520, 200 + (target - cur) / 2));
+        splashBarAnim.setDuration(Math.min(260, 120 + (target - cur) / 2));
         splashBarAnim.setInterpolator(new DecelerateInterpolator());
         splashBarAnim.addUpdateListener(a -> {
             if (splashProgressFill == null) return;
