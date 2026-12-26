@@ -1,5 +1,7 @@
 package com.opencode.launcher;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
@@ -70,6 +72,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -194,6 +197,23 @@ public class MainActivity extends AppCompatActivity {
     private boolean fullscreen = false;
     /** Alto del teclado en px; 0 cuando esta oculto. */
     private int imeBottom = 0;
+    /** Ultimo alto objetivo del IME (puede ir por delante durante la animacion). */
+    private int imeTarget = 0;
+    /** true mientras el sistema anima el IME (WindowInsetsAnimationCompat). */
+    private boolean imeAnimating = false;
+    private ValueAnimator imeFallbackAnim = null;
+    private boolean webResizePending = false;
+    private final Runnable webResizeNotify = () -> {
+        webResizePending = false;
+        dispatchWebResizeNow();
+    };
+    private final Runnable imeWatchdog = () -> {
+        if (!imeAnimating) return;
+        imeAnimating = false;
+        cancelImeFallback();
+        applyImeBottom(imeTarget);
+        flushWebResize();
+    };
     /** Alto de la barra de estado: la web arranca por debajo de ella. */
     private int statusTop = 0;
     /** Padding base del contenido: 0 en chat, 16dp en el panel. */
@@ -309,7 +329,9 @@ public class MainActivity extends AppCompatActivity {
         // El teclado no redimensiona la ventana (edge-to-edge), asi que el
         // WebView se queda a altura completa y el compositor acaba detras del
         // IME hasta que se cierra y abre otra vez. Se resta el alto del teclado
-        // al contenido y se avisa a la SPA para que recolque en el acto.
+        // al contenido, siguiendo la animacion del sistema cuando existe
+        // (WindowInsetsAnimationCompat) y con un fallback corto (~180 ms) en
+        // Android antiguo, avisando a la SPA en cada cuadro.
         ViewCompat.setOnApplyWindowInsetsListener(boxContent, (v, insets) -> {
             int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             // Alto de la barra de estado: la web tiene que empezar por
@@ -326,25 +348,69 @@ public class MainActivity extends AppCompatActivity {
             int need = Math.max(0, top - cutout);
             Log.d("OpenCode", "insets: barra=" + top + " recorte=" + cutout
                     + " falta=" + need);
-            if (ime != imeBottom || need != statusTop) {
-                imeBottom = ime;
+            if (need != statusTop) {
                 statusTop = need;
-                applyChatPadding();
                 applyStatusTop();
-                v.postDelayed(() -> {
-                    if (web == null) return;
-                    web.requestLayout();
-                    try {
-                        web.evaluateJavascript(
-                                "(function(){try{window.dispatchEvent(new Event('resize'));"
-                                        + "if(window.visualViewport){window.visualViewport.dispatchEvent(new Event('resize'));}"
-                                        + "}catch(e){}})()", null);
-                    } catch (Exception ignored) {
-                    }
-                }, 80);
+                scheduleWebResize();
+            }
+            if (ime != imeTarget) {
+                imeTarget = ime;
+                // Si el sistema ya aviso que empieza una animacion del IME
+                // (onPrepare), no lanzamos el fallback: onProgress la sigue.
+                if (!imeAnimating) animateImeFallback(ime);
             }
             return insets;
         });
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsAnimationCompat.Callback imeAnimCb =
+                    new WindowInsetsAnimationCompat.Callback(
+                            WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                        @Override
+                        public void onPrepare(WindowInsetsAnimationCompat animation) {
+                            super.onPrepare(animation);
+                            if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) == 0) return;
+                            imeAnimating = true;
+                            cancelImeFallback();
+                            if (boxContent != null) {
+                                boxContent.removeCallbacks(imeWatchdog);
+                                boxContent.postDelayed(imeWatchdog, 600L);
+                            }
+                        }
+
+                        @Override
+                        public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                                List<WindowInsetsAnimationCompat> runningAnimations) {
+                            boolean ime = false;
+                            for (int i = 0; i < runningAnimations.size(); i++) {
+                                if ((runningAnimations.get(i).getTypeMask()
+                                        & WindowInsetsCompat.Type.ime()) != 0) {
+                                    ime = true;
+                                    break;
+                                }
+                            }
+                            if (ime) {
+                                if (!imeAnimating) {
+                                    imeAnimating = true;
+                                    cancelImeFallback();
+                                }
+                                applyImeBottom(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+                            }
+                            return insets;
+                        }
+
+                        @Override
+                        public void onEnd(WindowInsetsAnimationCompat animation) {
+                            super.onEnd(animation);
+                            if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) == 0) return;
+                            imeAnimating = false;
+                            if (boxContent != null) boxContent.removeCallbacks(imeWatchdog);
+                            cancelImeFallback();
+                            applyImeBottom(imeTarget);
+                            flushWebResize();
+                        }
+                    };
+            ViewCompat.setWindowInsetsAnimationCallback(boxContent, imeAnimCb);
+        }
         txtStatus = findViewById(R.id.txtStatus);
         txtLog = findViewById(R.id.txtLog);
         statusDot = findViewById(R.id.statusDot);
@@ -472,6 +538,8 @@ public class MainActivity extends AppCompatActivity {
             new Thread(() -> RootShell.request(this), "su-request").start();
         }
 
+        // Sin halo de overscroll al llegar a los bordes del chat/panel.
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         // Sin zoom por pellizco: en movil movia la vista y descolocaba el chat.
@@ -5387,6 +5455,88 @@ private void refreshAppUpdateBtn() {
         boxContent.setPadding(chatPad, chatPad, chatPad, chatPad + imeBottom);
     }
 
+    /** Aplica un alto de IME intermedio (animacion) sin saltos. */
+    private void applyImeBottom(int px) {
+        if (px < 0) px = 0;
+        if (px == imeBottom) return;
+        imeBottom = px;
+        applyChatPadding();
+        scheduleWebResize();
+    }
+
+    /** Fallback para Android < 30 o cuando el sistema no anima el IME. */
+    private void animateImeFallback(int target) {
+        cancelImeFallback();
+        if (target < 0) target = 0;
+        final int from = imeBottom;
+        if (from == target) {
+            scheduleWebResize();
+            return;
+        }
+        ValueAnimator anim = ValueAnimator.ofInt(from, target);
+        anim.setDuration(180L);
+        anim.setInterpolator(new DecelerateInterpolator());
+        anim.addUpdateListener(a -> applyImeBottom((Integer) a.getAnimatedValue()));
+        anim.addListener(new AnimatorListenerAdapter() {
+            private boolean canceled = false;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                canceled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (imeFallbackAnim == animation) imeFallbackAnim = null;
+                if (!canceled) {
+                    applyImeBottom(target);
+                    flushWebResize();
+                }
+            }
+        });
+        imeFallbackAnim = anim;
+        anim.start();
+    }
+
+    private void cancelImeFallback() {
+        if (imeFallbackAnim != null) {
+            ValueAnimator a = imeFallbackAnim;
+            imeFallbackAnim = null;
+            try {
+                a.cancel();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void scheduleWebResize() {
+        if (web == null || webResizePending) return;
+        webResizePending = true;
+        if (!web.post(webResizeNotify)) {
+            webResizePending = false;
+            dispatchWebResizeNow();
+        }
+    }
+
+    private void flushWebResize() {
+        if (web != null) {
+            web.removeCallbacks(webResizeNotify);
+        }
+        webResizePending = false;
+        dispatchWebResizeNow();
+    }
+
+    private void dispatchWebResizeNow() {
+        if (web == null) return;
+        try {
+            web.evaluateJavascript(
+                    "(function(){try{window.dispatchEvent(new Event('resize'));"
+                            + "if(window.visualViewport){window.visualViewport.dispatchEvent(new Event('resize'));}"
+                            + "}catch(e){}})()", null);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Margen superior de la tarjeta web.
      *
      *  En pantalla completa la web va de borde a borde: la pagina se aparta
@@ -6015,6 +6165,12 @@ private void refreshAppUpdateBtn() {
     protected void onDestroy() {
         stopProgressPoll();
         stopSplashAnimations();
+        cancelImeFallback();
+        try {
+            if (boxContent != null) boxContent.removeCallbacks(imeWatchdog);
+            if (web != null) web.removeCallbacks(webResizeNotify);
+        } catch (Exception ignored) {
+        }
         try {
             if (runtimeRestartReceiver != null) {
                 unregisterReceiver(runtimeRestartReceiver);

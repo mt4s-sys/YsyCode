@@ -7,18 +7,23 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 
 import java.util.Random;
 
-/** Fundo estatico do splash YsyCode: gradiente Midnight Teal, grade de pontos,
- *  brilhos radiais suaves e particulas teal fixas. Sem loop de invalidacao:
- *  e desenhado uma vez por tamanho e nunca mais consome CPU/GPU enquanto o
- *  splash esta visivel. */
+/** Fundo do splash YsyCode: gradiente Midnight Teal, grade de pontos,
+ *  brilhos radiais suaves e particulas teal flutuando devagar.
+ *
+ *  A animacao roda a ~30 fps e so enquanto o splash esta visivel na janela;
+ *  ao esconder/destacar, o loop e cancelado sozinho e nao consome CPU/GPU
+ *  durante o resto do uso do app. */
 public class SplashBackdropView extends View {
 
     private static final int PARTICLE_COUNT = 16;
+    /** ~30 fps: movimento suave sem segurar o compositor a 60/120 Hz. */
+    private static final long FRAME_MS = 33L;
 
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,6 +34,7 @@ public class SplashBackdropView extends View {
     private final float[] px = new float[PARTICLE_COUNT];
     private final float[] py = new float[PARTICLE_COUNT];
     private final float[] pr = new float[PARTICLE_COUNT];
+    private final float[] ps = new float[PARTICLE_COUNT];
     private final float[] pa = new float[PARTICLE_COUNT];
     private final float[] pp = new float[PARTICLE_COUNT];
     private final int[] pc = new int[PARTICLE_COUNT];
@@ -39,6 +45,7 @@ public class SplashBackdropView extends View {
     private float glowBottomCx, glowBottomCy, glowBottomR;
 
     private float density;
+    private long lastFrame;
 
     public SplashBackdropView(Context context) {
         super(context);
@@ -70,11 +77,13 @@ public class SplashBackdropView extends View {
             px[i] = rnd.nextFloat();
             py[i] = rnd.nextFloat();
             pr[i] = (1.1f + rnd.nextFloat() * 2.0f) * density;
+            ps[i] = 0.008f + rnd.nextFloat() * 0.018f;
             pa[i] = 0.06f + rnd.nextFloat() * 0.20f;
             pp[i] = rnd.nextFloat() * 6.2831853f;
             // 3 de cada 4 particulas em teal; o resto branco suave.
             pc[i] = (i % 4 == 0) ? 0xE6EDF3 : 0x5EEAD4;
         }
+        lastFrame = 0L;
     }
 
     @Override
@@ -122,6 +131,24 @@ public class SplashBackdropView extends View {
         }
     }
 
+    private boolean canAnimate() {
+        return isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        lastFrame = 0L;
+        if (visibility == VISIBLE) invalidate();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        lastFrame = 0L;
+        if (visibility == VISIBLE) invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
@@ -130,25 +157,46 @@ public class SplashBackdropView extends View {
 
         canvas.drawRect(0f, 0f, w, h, bgPaint);
 
+        long now = SystemClock.uptimeMillis();
+        float dt = 0f;
+        if (lastFrame != 0L) {
+            dt = Math.min(0.05f, (now - lastFrame) / 1000f);
+        }
+        lastFrame = now;
+
+        // Brilho radial respirando devagar (periodos longos, sem piscar).
+        float topA = 0.86f + 0.14f * (float) Math.sin(now * 0.00055f);
+        float bottomA = 0.86f + 0.14f * (float) Math.sin(now * 0.00042f + 1.7f);
         glowPaint.setShader(glowTopShader);
+        glowPaint.setAlpha(Math.max(0, Math.min(255, Math.round(topA * 255f))));
         canvas.drawCircle(glowTopCx, glowTopCy, glowTopR, glowPaint);
         glowPaint.setShader(glowBottomShader);
+        glowPaint.setAlpha(Math.max(0, Math.min(255, Math.round(bottomA * 255f))));
         canvas.drawCircle(glowBottomCx, glowBottomCy, glowBottomR, glowPaint);
         glowPaint.setShader(null);
+        glowPaint.setAlpha(255);
 
         if (gridPoints.length >= 2) {
             canvas.drawPoints(gridPoints, 0, gridPoints.length, dotPaint);
         }
 
-        // Posicoes fixas (deterministicas): um unico quadro estatico.
         for (int i = 0; i < PARTICLE_COUNT; i++) {
-            float sway = (float) Math.sin(pp[i]) * 7f * density;
-            float alpha = pa[i] * (0.55f + 0.45f * (float) Math.sin(pp[i] * 1.7f));
+            if (dt > 0f) {
+                py[i] -= ps[i] * dt;
+                if (py[i] < -0.02f) {
+                    py[i] += 1.04f;
+                    px[i] = (px[i] + 0.371f) % 1f;
+                }
+            }
+            float sway = (float) Math.sin(now * 0.00042f + pp[i]) * 7f * density;
+            float alpha = pa[i] * (0.55f + 0.45f * (float) Math.sin(now * 0.0011f + pp[i] * 1.7f));
             int a = Math.max(0, Math.min(255, (int) (alpha * 255f)));
             int base = pc[i];
             particlePaint.setColor(Color.argb(a,
                     (base >> 16) & 0xFF, (base >> 8) & 0xFF, base & 0xFF));
             canvas.drawCircle(px[i] * w + sway, py[i] * h, pr[i], particlePaint);
         }
+
+        if (canAnimate()) postInvalidateDelayed(FRAME_MS);
     }
 }

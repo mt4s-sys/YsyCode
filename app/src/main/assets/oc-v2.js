@@ -441,7 +441,7 @@ html[data-color-scheme="dark"]{
   --ysy-composer-bg:#12161a;
   --ysy-composer-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 34px rgba(0,0,0,.36);
   --ysy-composer-focus-border:rgba(94,234,212,.52);
-  --ysy-composer-focus-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 0 0 3px rgba(94,234,212,.12),0 12px 34px rgba(0,0,0,.38);
+  --ysy-composer-focus-ring:inset 0 0 0 2px rgba(94,234,212,.34);
   --ysy-submit-bg:linear-gradient(135deg,#5eead4,#14b8a6 70%,#0d9488);
   --ysy-submit-fg:#04201d;
   --ysy-submit-shadow:0 4px 14px rgba(20,184,166,.34),inset 0 1px 0 rgba(255,255,255,.40);
@@ -652,7 +652,7 @@ html[data-color-scheme="light"]{
   --ysy-composer-bg:#ffffff;
   --ysy-composer-shadow:0 1px 0 #ffffff inset,0 10px 28px rgba(13,20,18,.08);
   --ysy-composer-focus-border:rgba(13,148,136,.45);
-  --ysy-composer-focus-shadow:0 0 0 3px rgba(13,148,136,.10),0 10px 28px rgba(13,20,18,.09);
+  --ysy-composer-focus-ring:inset 0 0 0 2px rgba(13,148,136,.30);
   --ysy-submit-bg:linear-gradient(135deg,#14b8a6,#0f766e 72%,#115e59);
   --ysy-submit-fg:#f0fdfa;
   --ysy-submit-shadow:0 4px 14px rgba(15,118,110,.24),inset 0 1px 0 rgba(255,255,255,.28);
@@ -978,15 +978,34 @@ html[data-color-scheme] [data-component="session-composer-dock"]{
   background:var(--v2-background-bg-base) !important;
 }
 html[data-color-scheme] [data-component="composer"]{
+  position:relative !important;
   background:var(--ysy-composer-bg) !important;
   border:1px solid var(--v2-border-border-base) !important;
   border-radius:16px !important;
   box-shadow:var(--ysy-composer-shadow) !important;
-  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+  transition:border-color .16s ease,background .16s ease;
+}
+/* Foco em camada propria: anima so a opacidade do pseudo-elemento, sem
+   repintar o box-shadow inteiro a cada quadro. */
+html[data-color-scheme] [data-component="composer"]::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:var(--ysy-composer-focus-ring);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .16s ease;
 }
 html[data-color-scheme] [data-component="composer"]:focus-within{
   border-color:var(--ysy-composer-focus-border) !important;
-  box-shadow:var(--ysy-composer-focus-shadow) !important;
+}
+html[data-color-scheme] [data-component="composer"]:focus-within::after{
+  opacity:1;
+}
+html[data-motion="reduce"][data-color-scheme] [data-component="composer"],
+html[data-motion="reduce"][data-color-scheme] [data-component="composer"]::after{
+  transition:none !important;
 }
 html[data-color-scheme] [data-component="composer-editor"]{
   font-size:14px !important;
@@ -3191,6 +3210,44 @@ html[data-color-scheme] [data-slot="composer-touch-bar"] #ysy-team-btn svg{
       } catch (e) {}
     }
 
+    function ysyInComposerArea(el) {
+      try {
+        return !!(el && el.closest && el.closest(
+          '[data-component="composer"],[data-component="session-composer-dock"],' +
+          '[data-slot="composer-touch-bar"],[data-slot="composer-touch-bar-mount"],' +
+          '[data-slot="composer-controls"]'));
+      } catch (e) { return false; }
+    }
+
+    function ysyIsInteractiveControl(el) {
+      try {
+        return !!(el && el.closest && el.closest(
+          'a[href],button,input,textarea,select,label,summary,' +
+          '[role="button"],[role="link"],[role="menuitem"],[role="option"],' +
+          '[role="tab"],[role="checkbox"],[role="switch"],[contenteditable="true"],' +
+          '[data-action],[data-component="button-v2"]'));
+      } catch (e) { return false; }
+    }
+
+    /** Tocar/arrastar fora do compositor tira o foco do editor e fecha o
+     *  teclado (o sistema anima o fechamento e o MainActivity acompanha).
+     *  Botoes, links e o proprio compositor continuam com o comportamento normal. */
+    function ysyDismissComposerOutside(target, ev) {
+      try {
+        if (ev && ev.type === "mousedown" && ev.button !== 0) return;
+        var ae = document.activeElement;
+        if (!ae || !ysyIsComposerEditor(ae)) return;
+        if (!target || target.nodeType !== 1) target = target && target.parentElement;
+        if (!target) return;
+        if (ysyInComposerArea(target)) return;
+        if (ysyIsInteractiveControl(target)) return;
+        // Cancelar a janela de protecao do envio: o utilizador pediu para sair.
+        ysySubmitUntil = 0;
+        var blur = ysyOrigBlur || HTMLElement.prototype.blur;
+        try { blur.call(ae); } catch (e) { try { ae.blur(); } catch (e2) {} }
+      } catch (e) {}
+    }
+
     function ysyInstallKeyboardGuard() {
       if (ysyKeyboardGuardOn) return;
       ysyKeyboardGuardOn = true;
@@ -3224,6 +3281,15 @@ html[data-color-scheme] [data-slot="composer-touch-bar"] #ysy-team-btn svg{
           if (!t || !t.closest) return;
           if (t.closest('[data-component="composer-editor"]')) ysyArmSubmitWindow();
         }, true);
+        var outsideHandler = function (ev) {
+          ysyDismissComposerOutside(ev.target, ev);
+        };
+        if (window.PointerEvent) {
+          document.addEventListener("pointerdown", outsideHandler, { capture: true, passive: true });
+        } else {
+          document.addEventListener("touchstart", outsideHandler, { capture: true, passive: true });
+          document.addEventListener("mousedown", outsideHandler, { capture: true, passive: true });
+        }
       } catch (e) {}
     }
 

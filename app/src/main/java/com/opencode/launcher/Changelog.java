@@ -13,6 +13,7 @@ final class Changelog {
     }
 
     static String[] forVersion(String version, boolean en) {
+        if ("5.0.8".equals(version)) return en ? EN_508 : ES_508;
         if ("5.0.7".equals(version)) return en ? EN_507 : ES_507;
         if ("5.0.6".equals(version)) return en ? EN_506 : ES_506;
         if ("5.0.5".equals(version)) return en ? EN_505 : ES_505;
@@ -20,6 +21,36 @@ final class Changelog {
         if ("5.0.3".equals(version)) return en ? EN_503 : ES_503;
         return en ? EN_GENERIC : ES_GENERIC;
     }
+
+    private static final String[] ES_508 = new String[]{
+            "Animação leve de volta ao fundo da abertura: partículas teal e "
+                    + "brilho suave a ~30 fps, só enquanto o splash está visível, "
+                    + "sem animações infinitas no chat.",
+            "Teclado sem pulos: o conteúdo acompanha a animação do sistema "
+                    + "(WindowInsetsAnimationCompat no Android 11+ e fallback curto "
+                    + "de 180 ms), atualizando o visualViewport a cada quadro.",
+            "Tocar ou arrastar fora do compositor tira o foco do editor e fecha "
+                    + "o teclado com suavidade; os botões do compositor continuam "
+                    + "mantendo o teclado e botões, links e seleção funcionam normal.",
+            "Foco do compositor animado por opacidade em pseudo-elemento (menos "
+                    + "repaint), halo de overscroll do WebView desligado e "
+                    + "atualizações de DOM agrupadas por quadro."
+    };
+
+    private static final String[] EN_508 = new String[]{
+            "Light animation back in the opening backdrop: teal particles and a "
+                    + "soft glow at ~30 fps, only while the splash is visible, with "
+                    + "no infinite animations in the chat.",
+            "No more keyboard jumps: content follows the system animation "
+                    + "(WindowInsetsAnimationCompat on Android 11+ and a short 180 ms "
+                    + "fallback), updating the visualViewport every frame.",
+            "Tapping or dragging outside the composer blurs the editor and closes "
+                    + "the keyboard smoothly; composer buttons keep the keyboard open "
+                    + "and buttons, links and selection keep working normally.",
+            "Composer focus animated through pseudo-element opacity (less repaint), "
+                    + "WebView overscroll glow disabled and DOM updates batched "
+                    + "per frame."
+    };
 
     private static final String[] ES_507 = new String[]{
             "Equipe multiagente no compositor: o botão Equipe lança até 3 "
