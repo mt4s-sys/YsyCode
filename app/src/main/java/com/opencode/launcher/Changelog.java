@@ -13,12 +13,53 @@ final class Changelog {
     }
 
     static String[] forVersion(String version, boolean en) {
+        if ("5.0.7".equals(version)) return en ? EN_507 : ES_507;
         if ("5.0.6".equals(version)) return en ? EN_506 : ES_506;
         if ("5.0.5".equals(version)) return en ? EN_505 : ES_505;
         if ("5.0.4".equals(version)) return en ? EN_504 : ES_504;
         if ("5.0.3".equals(version)) return en ? EN_503 : ES_503;
         return en ? EN_GENERIC : ES_GENERIC;
     }
+
+    private static final String[] ES_507 = new String[]{
+            "Equipe multiagente no compositor: o botão Equipe lança até 3 "
+                    + "subagentes em paralelo na conversa atual e o painel flutuante "
+                    + "mostra os trabalhos ativos e a fila.",
+            "Central de tarefas em segundo plano: até 3 trabalhos geridos ao "
+                    + "mesmo tempo (subagentes + tarefas), fila FIFO, espera por rota "
+                    + "WARP/WarpGuard estável, retomada automática e aviso ao concluir.",
+            "Gerenciador nativo de agentes (criar, clonar, editar e excluir), "
+                    + "skills (ligar/desligar a invocação automática) e servidores MCP "
+                    + "(adicionar, conectar, desconectar e remover).",
+            "Auto JB com três predefinições integradas editáveis (Base YsyCode, "
+                    + "Equipe Multiagente e Minimalista) e atribuição por projeto em "
+                    + "<projeto>/AGENTS.md.",
+            "Diagnóstico de 30 s com FPS nativo e do WebView, memória, estado do "
+                    + "runtime/WARP e logs recentes, com relatório compartilhável.",
+            "Mais desempenho: CSS sem seletores :has(), splash estático, menos "
+                    + "varreduras no DOM e a folha de controles só atualiza enquanto "
+                    + "o WARP está ocupado."
+    };
+
+    private static final String[] EN_507 = new String[]{
+            "Multi-agent team in the composer: the Team button launches up to 3 "
+                    + "subagents in parallel in the current chat and the floating panel "
+                    + "shows active jobs and the queue.",
+            "Background task center: up to 3 managed jobs at once (subagents + "
+                    + "tasks), FIFO queue, waiting for a stable WARP/WarpGuard route, "
+                    + "automatic resume and a notification on completion.",
+            "Native manager for agents (create, clone, edit, delete), skills "
+                    + "(toggle auto-invocation) and MCP servers (add, connect, "
+                    + "disconnect, remove).",
+            "Auto JB with three editable built-in presets (Base YsyCode, "
+                    + "Multi-agent Team and Minimalist) and per-project assignment in "
+                    + "<project>/AGENTS.md.",
+            "30 s diagnostics with native and WebView FPS, memory, runtime/WARP "
+                    + "state and recent logs, with a shareable report.",
+            "More performance: CSS without :has() selectors, static splash, fewer "
+                    + "DOM scans and the controls sheet only refreshes while WARP is "
+                    + "busy."
+    };
 
     private static final String[] ES_506 = new String[]{
             "O app parou de regenerar o ambiente a cada poucos segundos: "

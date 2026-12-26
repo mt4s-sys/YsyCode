@@ -20,4 +20,7 @@
     <color name="ysy_accent">#5EEAD4</color>
     <color name="ysy_accent_deep">#14B8A6</color>
     <color name="ysy_accent_ink">#04201D</color>
+    <!-- Estados das folhas nativas: contraste no tema Paper (claro) -->
+    <color name="ysy_state_ok">#15803D</color>
+    <color name="ysy_state_warn">#A16207</color>
 </resources>

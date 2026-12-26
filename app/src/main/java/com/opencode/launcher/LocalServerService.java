@@ -40,6 +40,7 @@ public class LocalServerService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             AgentEventWatcher.stop();
+            MultiAgentManager.shutdown(this);
             LocalRuntime.stop();
             ToolboxServer.stop();
             stopForeground(true);
@@ -92,6 +93,7 @@ public class LocalServerService extends Service {
                     // La UI v2 corta su EventSource al ocultarse: el servicio
                     // mantiene uno propio para avisar en segundo plano.
                     if (BuildConfig.V2) {
+                        MultiAgentManager.start(appCtx);
                         AgentEventWatcher.start(appCtx, BuildConfig.SERVER_PORT);
                     }
                 } else {
@@ -163,6 +165,7 @@ public class LocalServerService extends Service {
     @Override
     public void onDestroy() {
         AgentEventWatcher.stop();
+        MultiAgentManager.shutdown(this);
         LocalRuntime.stop();
         ToolboxServer.stop();
         super.onDestroy();

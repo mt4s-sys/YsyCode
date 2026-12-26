@@ -159,13 +159,16 @@ final class AgentEventWatcher {
                 if (!text.isEmpty()) lastUser.put(sessionId, snippet(text, 70));
                 return;
             }
+            MultiAgentManager.ensure(app);
             if ("session.execution.started".equals(type)) {
                 lastReply.remove(sessionId);
+                MultiAgentManager.onRuntimeEvent(type, sessionId, data);
                 return;
             }
             if ("session.text.ended".equals(type)) {
                 String text = data.optString("text", "");
                 if (!text.isEmpty()) lastReply.put(sessionId, snippet(text, 180));
+                MultiAgentManager.onRuntimeEvent(type, sessionId, data);
                 return;
             }
             if ("session.step.failed".equals(type)) {
@@ -185,13 +188,27 @@ final class AgentEventWatcher {
                 // reanuda la sesion el solo. Devuelve true si se hace cargo.
                 if (WarpGuard.onExecutionFailed(app, port, password, sessionId,
                         data.opt("error"))) {
+                    // Un subagente/tarea gestionado sigue vivo: queda esperando
+                    // la ruta nueva y se marca fallido solo si WarpGuard no lo
+                    // puede recuperar (el watchdog del planificador lo vigila).
+                    MultiAgentManager.onWarpGuardHandled(sessionId, data.opt("error"));
                     lastUser.remove(sessionId);
                     lastReply.remove(sessionId);
                     Log.d(TAG, "fallo gestionado por WarpGuard: " + sessionId);
                     return;
                 }
+                if (MultiAgentManager.onRuntimeFailed(sessionId, data.opt("error"))) {
+                    lastUser.remove(sessionId);
+                    lastReply.remove(sessionId);
+                    return;
+                }
             } else {
                 WarpGuard.onExecutionSucceeded(sessionId);
+                if (MultiAgentManager.onRuntimeSucceeded(sessionId, data)) {
+                    lastUser.remove(sessionId);
+                    lastReply.remove(sessionId);
+                    return;
+                }
             }
             if (MainActivity.isAgentUiVisible()) {
                 Log.d(TAG, "fin de agente visible, sin aviso: " + sessionId);

@@ -1686,28 +1686,28 @@ html[data-color-scheme] [data-component="tabs-v2"] [data-slot="tabs-v2-trigger-w
   border-radius:9px 9px 0 0;
   transition:color .15s ease,background-color .15s ease;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]{
   color:var(--v2-text-text-accent)!important;
   border-bottom-color:transparent!important;
   background:linear-gradient(180deg,transparent,rgba(20,184,166,.09))!important;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::after{
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]::after{
   content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px 2px 0 0;
   background:linear-gradient(90deg,var(--v2-text-text-accent),var(--v2-background-bg-accent));
   box-shadow:0 0 10px rgba(20,184,166,.45);
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not(:has([data-selected])){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="normal"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not([data-ysy-sel="1"]){
   background:rgba(20,184,166,.05);
 }
 html[data-color-scheme] [data-component="tabs-v2"][data-variant="pill"] [data-slot="tabs-v2-trigger-wrapper"]{
   border-radius:999px!important;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="pill"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not(:has([data-selected])){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="pill"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not([data-ysy-sel="1"]){
   background:var(--ysy-chip-bg)!important;
   border-color:var(--ysy-chip-border)!important;
   color:var(--v2-text-text-base)!important;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="pill"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="pill"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]{
   background:linear-gradient(135deg,var(--ysy-chip-bg),rgba(20,184,166,.06))!important;
   border-color:var(--ysy-chip-border)!important;
   color:var(--v2-text-text-accent)!important;
@@ -1720,10 +1720,10 @@ html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [dat
 html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [data-slot="tabs-v2-trigger-wrapper"]{
   border-radius:9px!important;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not(:has([data-selected])){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not([data-ysy-sel="1"]){
   background:rgba(20,184,166,.06)!important;
 }
-html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]){
+html[data-color-scheme] [data-component="tabs-v2"][data-variant="settings"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]{
   background:linear-gradient(90deg,var(--ysy-chip-bg),transparent)!important;
   color:var(--v2-text-text-accent)!important;
   box-shadow:inset 2px 0 0 var(--v2-text-text-accent);
@@ -1753,16 +1753,16 @@ html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-
   height:28px!important;min-width:0;border-radius:9px!important;border:0!important;
   color:var(--v2-text-text-muted)!important;
 }
-html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not(:has([data-selected])){
+html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"]:hover:not(:disabled):not([data-ysy-sel="1"]){
   background:rgba(20,184,166,.06)!important;
   color:var(--v2-text-text-base)!important;
 }
-html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]){
+html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]{
   background:linear-gradient(135deg,var(--ysy-chip-bg),rgba(20,184,166,.07))!important;
   color:var(--v2-text-text-accent)!important;
   box-shadow:inset 0 0 0 1px var(--ysy-chip-border),0 2px 8px rgba(20,184,166,.18)!important;
 }
-html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::after{display:none!important}
+html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"]::after{display:none!important}
 html[data-color-scheme] [data-slot="session-mobile-view-tabs"] [data-slot="tabs-v2-trigger"]{
   height:100%!important;padding:0 8px!important;font-weight:620!important;letter-spacing:-.01em;
 }
@@ -1774,14 +1774,14 @@ html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-list"]{
 html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-list"]::after{
   background:var(--v2-background-bg-base)!important;border-bottom-color:var(--v2-border-border-muted)!important;
 }
-html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger-wrapper"]:has([data-selected]),
+html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger-wrapper"][data-ysy-sel="1"],
 html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger-wrapper"][data-selected]{
   color:var(--v2-text-text-accent)!important;border-bottom-color:var(--v2-text-text-accent)!important;
 }
 html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger"][data-selected]{
   color:var(--v2-text-text-accent)!important;
 }
-html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger-wrapper"]:hover:not(:disabled):not(:has([data-selected])){
+html[data-color-scheme] [data-component="tabs"] [data-slot="tabs-trigger-wrapper"]:hover:not(:disabled):not([data-ysy-sel="1"]){
   color:var(--v2-text-text-base)!important;background:rgba(20,184,166,.05);
 }
 
@@ -1821,8 +1821,8 @@ html[data-color-scheme] .session-review-v2-tabs-bar::before{
   box-shadow:0 0 0 1px var(--ysy-brand-border),0 0 12px rgba(20,184,166,.28);
   margin-inline-end:2px;
 }
-html[data-color-scheme] .session-review-v2-tabs-bar [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]),
-html[data-color-scheme] .session-review-v2-tabs-bar [data-slot="tabs-trigger-wrapper"]:has([data-selected]){
+html[data-color-scheme] .session-review-v2-tabs-bar [data-slot="tabs-v2-trigger-wrapper"][data-ysy-sel="1"],
+html[data-color-scheme] .session-review-v2-tabs-bar [data-slot="tabs-trigger-wrapper"][data-ysy-sel="1"]{
   color:var(--v2-text-text-accent)!important;
 }
 html[data-color-scheme] [data-slot="session-side-panel-actions"] [data-component="button-v2"]{
@@ -2027,13 +2027,13 @@ html[data-color-scheme] [data-slot="session-location-bar"]{
 }
 
 /* ---------- seletor de modelos: dialogo, busca, menu/flyout, drawer ---------- */
-html[data-color-scheme] [data-component="dialog-v2"]:has(.model-dialog) [data-slot="dialog-container"]{
+html[data-color-scheme] [data-component="dialog-v2"][data-ysy-model-dialog="1"] [data-slot="dialog-container"]{
   background:var(--ysy-glass-bg)!important;
   border:1px solid var(--ysy-brand-border)!important;
   border-radius:18px!important;
   box-shadow:inset 0 0 0 1px rgba(94,234,212,.06),0 18px 48px rgba(0,0,0,.42),var(--v2-elevation-overlay)!important;
 }
-html[data-color-scheme="light"] [data-component="dialog-v2"]:has(.model-dialog) [data-slot="dialog-container"]{
+html[data-color-scheme="light"] [data-component="dialog-v2"][data-ysy-model-dialog="1"] [data-slot="dialog-container"]{
   box-shadow:inset 0 0 0 1px rgba(13,148,136,.05),0 16px 42px rgba(13,20,18,.14),var(--v2-elevation-overlay)!important;
 }
 html[data-color-scheme] [data-component="dialog-v2"] .model-dialog [data-slot="dialog-header"]{
@@ -2183,7 +2183,7 @@ html[data-color-scheme] [data-slot="model-selector-drawer"] .settings-models [da
   background:var(--ysy-chip-bg)!important;
 }
 html[data-color-scheme] [data-slot="model-selector-drawer"] .settings-models [data-component="settings-row"]:is([data-selected],[aria-checked="true"],[data-state="checked"]),
-html[data-color-scheme] [data-slot="model-selector-drawer"] .settings-models [data-component="settings-row"]:has([data-slot="settings-row-control"] :is([data-checked],[aria-checked="true"],[data-state="checked"])){
+html[data-color-scheme] [data-slot="model-selector-drawer"] .settings-models [data-component="settings-row"][data-ysy-checked="1"]{
   background:linear-gradient(90deg,var(--ysy-chip-bg),transparent)!important;
   box-shadow:inset 2px 0 0 var(--v2-text-text-accent)!important;
 }
@@ -2321,6 +2321,93 @@ html[data-motion="reduce"] .ysy-tool-status[data-state="running"]::before,
 html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="spinner"]{
   animation:none!important;
 }
+/* Animações infinitas/contínuas do runtime (spinner, shimmer, progresso) e
+   backdrop-filter pesado ficam desligados no modo de movimento reduzido. */
+html[data-motion="reduce"] [class*="animate-"],
+html[data-motion="reduce"] [class*="animate-"]::before,
+html[data-motion="reduce"] [class*="animate-"]::after,
+html[data-motion="reduce"] [data-component="text-shimmer"],
+html[data-motion="reduce"] [data-component="text-shimmer"]::before,
+html[data-motion="reduce"] [data-component="text-shimmer"]::after,
+html[data-motion="reduce"] [data-component="progress-indeterminate"],
+html[data-motion="reduce"] [data-component="progress-indeterminate"] *,
+html[data-motion="reduce"] [data-component="progress-indeterminate"]::before,
+html[data-motion="reduce"] [data-component="progress-indeterminate"]::after{
+  animation:none!important;
+  animation-duration:0s!important;
+}
+html[data-motion="reduce"] .scroll-view__thumb::after,
+html[data-motion="reduce"] [class*="backdrop-blur"],
+html[data-motion="reduce"] [style*="backdrop-filter"]{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+
+/* ---------- Equipe no compositor + painel de trabalhos geridos ---------- */
+html[data-color-scheme] [data-slot="composer-touch-bar"] #ysy-team-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  flex:0 0 auto;height:30px;padding:0 10px;margin:0 2px;border-radius:11px;
+  border:1px solid var(--ysy-brand-border)!important;
+  background:var(--ysy-chip-bg)!important;color:var(--v2-text-text-accent)!important;
+  font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.01em;line-height:1;
+  white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;outline:none;
+}
+html[data-color-scheme] [data-slot="composer-touch-bar"] #ysy-team-btn:active{transform:scale(.95)}
+html[data-color-scheme] [data-slot="composer-touch-bar"] #ysy-team-btn svg{
+  width:14px;height:14px;display:block;flex:0 0 auto;
+}
+#ysy-jobs-fab{
+  position:fixed;right:12px;z-index:46;
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 150px);
+  display:none;align-items:center;gap:7px;height:36px;padding:0 12px 0 9px;
+  border-radius:999px;border:1px solid var(--ysy-brand-border);
+  background:var(--ysy-glass-bg);color:var(--v2-text-text-base,#e6edf3);
+  font-family:"Inter Ysy",Inter,system-ui,sans-serif;font-size:12px;font-weight:680;line-height:1;
+  box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(94,234,212,.10);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;
+}
+#ysy-jobs-fab[data-visible="1"]{display:inline-flex}
+#ysy-jobs-fab .ysy-jobs-spark{
+  width:8px;height:8px;border-radius:999px;background:var(--v2-text-text-accent);
+  box-shadow:0 0 8px rgba(94,234,212,.5);flex:0 0 auto;
+}
+#ysy-jobs-fab[data-busy="1"] .ysy-jobs-spark{background:var(--ysy-warn-fg);box-shadow:0 0 8px rgba(251,191,36,.35)}
+#ysy-jobs-panel{
+  position:fixed;left:12px;right:12px;z-index:47;
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 194px);
+  max-height:46vh;overflow:auto;padding:10px;
+  border-radius:18px;border:1px solid var(--ysy-brand-border);
+  background:var(--ysy-glass-bg);color:var(--v2-text-text-base,#e6edf3);
+  box-shadow:0 18px 46px rgba(0,0,0,.36),inset 0 1px 0 rgba(94,234,212,.10);
+  font-family:"Inter Ysy",Inter,system-ui,sans-serif;
+  -webkit-overflow-scrolling:touch;
+}
+#ysy-jobs-panel[hidden]{display:none!important}
+.ysy-jobs-head{display:flex;align-items:center;gap:8px;padding:2px 2px 8px}
+.ysy-jobs-title{flex:1;min-width:0;font-size:13px;font-weight:720;color:var(--v2-text-text-base,#e6edf3)}
+.ysy-jobs-sub{font-size:11px;color:var(--v2-text-text-muted,#8b9aa3)}
+.ysy-jobs-open{
+  flex:0 0 auto;height:30px;padding:0 10px;border-radius:10px;border:1px solid var(--ysy-chip-border);
+  background:var(--ysy-chip-bg);color:var(--v2-text-text-accent);font:inherit;font-size:11px;font-weight:700;cursor:pointer;
+}
+.ysy-job-row{
+  display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;
+  padding:8px;margin-top:6px;border-radius:12px;border:1px solid var(--v2-border-border-muted,rgba(148,163,184,.18));
+  background:rgba(255,255,255,.025);color:inherit;font:inherit;cursor:pointer;
+}
+.ysy-job-row:active{background:var(--ysy-chip-bg)}
+.ysy-job-dot{width:8px;height:8px;border-radius:999px;margin-top:4px;flex:0 0 auto;background:#64748B}
+.ysy-job-row[data-status="running"] .ysy-job-dot,
+.ysy-job-row[data-status="starting"] .ysy-job-dot{background:var(--ysy-chip-fg)}
+.ysy-job-row[data-status="done"] .ysy-job-dot{background:var(--ysy-ok-fg)}
+.ysy-job-row[data-status="failed"] .ysy-job-dot{background:var(--ysy-err-fg)}
+.ysy-job-row[data-status="waiting_route"] .ysy-job-dot{background:var(--ysy-warn-fg)}
+.ysy-job-main{flex:1;min-width:0}
+.ysy-job-name{font-size:12.5px;font-weight:660;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ysy-job-meta{font-size:10.5px;margin-top:2px;color:var(--v2-text-text-muted,#8b9aa3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ysy-job-state{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.02em;padding:3px 7px;border-radius:999px;background:var(--ysy-chip-bg);color:var(--v2-text-text-accent)}
+.ysy-job-err{font-size:10.5px;margin-top:3px;color:var(--ysy-err-fg);white-space:normal;word-break:break-word}
 `;
 
     var styleEl = document.createElement("style");
@@ -2570,6 +2657,248 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
         return q.get("session") || q.get("sessionID") || q.get("session_id") || null;
       } catch (e) { return null; }
     }
+    window.ysyCurrentSessionId = function () {
+      try { return ysyCurrentSessionId() || ""; } catch (e) { return ""; }
+    };
+
+    /* ---------- botao Equipe no compositor ---------- */
+    var YSY_TEAM_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/>' +
+      '<circle cx="10" cy="7.5" r="3"/>' +
+      '<path d="M19.5 19v-1a3 3 0 0 0-2.2-2.9"/>' +
+      '<path d="M15.2 4.8a3 3 0 0 1 0 5.4"/></svg>';
+
+    function ysyEnsureTeamButton() {
+      try {
+        var bar = document.querySelector('[data-slot="composer-touch-bar"]');
+        if (!bar) return false;
+        var btn = document.getElementById("ysy-team-btn");
+        if (btn && btn.parentNode !== bar && btn.parentNode) {
+          btn.parentNode.removeChild(btn);
+          btn = null;
+        }
+        if (!btn) {
+          btn = document.createElement("button");
+          btn.id = "ysy-team-btn";
+          btn.type = "button";
+          btn.title = "Equipe: lançar subagentes";
+          btn.setAttribute("aria-label", "Equipe: lançar subagentes");
+          btn.innerHTML = YSY_TEAM_SVG + "<span>Equipe</span>";
+          btn.addEventListener("click", function (ev) {
+            try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+            try { if (window.YsyBridge && window.YsyBridge.tap) window.YsyBridge.tap(); } catch (e) {}
+            var sid = "";
+            try { sid = ysyCurrentSessionId() || ""; } catch (e) {}
+            try {
+              if (window.YsyBridge && window.YsyBridge.openTeam) {
+                window.YsyBridge.openTeam(String(sid));
+              } else if (window.YsyBridge && window.YsyBridge.openControls) {
+                window.YsyBridge.openControls();
+              }
+            } catch (e) {}
+          });
+        }
+        if (btn.parentNode !== bar) {
+          var submit = null;
+          try { submit = bar.querySelector('[data-action="composer-submit"]'); } catch (e) {}
+          if (submit && submit.parentNode === bar) bar.insertBefore(btn, submit);
+          else bar.appendChild(btn);
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+
+    /* ---------- painel flutuante de trabalhos geridos ---------- */
+    var ysyJobsState = { snap: null, open: false };
+    var YSY_JOB_STATUS = {
+      queued: "Na fila", starting: "Iniciando", running: "Em execução",
+      waiting_route: "Aguardando rota", done: "Concluído", failed: "Falhou",
+      cancelled: "Cancelado"
+    };
+    function ysyJobTerminal(st) {
+      return st === "done" || st === "failed" || st === "cancelled";
+    }
+    function ysyJobsSetOpen(open) {
+      ysyJobsState.open = !!open;
+      var panel = document.getElementById("ysy-jobs-panel");
+      if (panel) panel.hidden = !ysyJobsState.open;
+      if (ysyJobsState.open) ysyRenderJobs();
+    }
+    function ysyJobsToggle() {
+      try { if (window.YsyBridge && window.YsyBridge.tap) window.YsyBridge.tap(); } catch (e) {}
+      ysyJobsSetOpen(!ysyJobsState.open);
+    }
+    function ysyEnsureJobsUi() {
+      try {
+        if (!document.body) return;
+        if (!document.getElementById("ysy-jobs-fab")) {
+          var fab = document.createElement("button");
+          fab.id = "ysy-jobs-fab";
+          fab.type = "button";
+          fab.setAttribute("data-visible", "0");
+          fab.setAttribute("aria-label", "Trabalhos em segundo plano e equipe");
+          fab.innerHTML = '<span class="ysy-jobs-spark"></span><span class="ysy-jobs-count">Trabalhos</span>';
+          fab.addEventListener("click", function (ev) {
+            try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+            ysyJobsToggle();
+          });
+          document.body.appendChild(fab);
+        }
+        if (!document.getElementById("ysy-jobs-panel")) {
+          var panel = document.createElement("div");
+          panel.id = "ysy-jobs-panel";
+          panel.hidden = true;
+          panel.setAttribute("role", "dialog");
+          panel.setAttribute("aria-label", "Trabalhos geridos");
+          document.body.appendChild(panel);
+          document.addEventListener("click", function (ev) {
+            if (!ysyJobsState.open) return;
+            var t = ev.target;
+            if (t && t.closest && (t.closest("#ysy-jobs-panel") || t.closest("#ysy-jobs-fab"))) return;
+            ysyJobsSetOpen(false);
+          }, true);
+        }
+      } catch (e) {}
+    }
+    function ysyRenderJobs() {
+      ysyEnsureJobsUi();
+      var fab = document.getElementById("ysy-jobs-fab");
+      var panel = document.getElementById("ysy-jobs-panel");
+      if (!fab || !panel) return;
+      var snap = ysyJobsState.snap;
+      var jobs = snap && snap.jobs && snap.jobs.length ? snap.jobs : [];
+      var active = snap ? (Number(snap.active) || 0) : 0;
+      var queued = snap ? (Number(snap.queued) || 0) : 0;
+      var routeBusy = !!(snap && snap.routeBusy);
+      var nonTerminal = 0;
+      for (var i = 0; i < jobs.length; i++) {
+        if (!ysyJobTerminal(jobs[i] && jobs[i].status)) nonTerminal++;
+      }
+      var show = nonTerminal > 0;
+      fab.setAttribute("data-visible", show ? "1" : "0");
+      fab.setAttribute("data-busy", (routeBusy || queued > 0) ? "1" : "0");
+      var label = active > 0 ? (active + (active > 1 ? " ativos" : " ativo")) : "Trabalhos";
+      if (queued > 0) label += " · " + queued + " na fila";
+      var countEl = fab.querySelector(".ysy-jobs-count");
+      if (countEl && countEl.textContent !== label) countEl.textContent = label;
+      fab.title = routeBusy
+        ? "WARP/WarpGuard ocupado — a fila espera a rota estabilizar"
+        : "Trabalhos geridos (subagentes e segundo plano)";
+      if (!show) {
+        if (ysyJobsState.open) ysyJobsSetOpen(false);
+        return;
+      }
+      if (!ysyJobsState.open) return;
+      // Reconstroi o painel apenas quando aberto.
+      panel.textContent = "";
+      var head = document.createElement("div");
+      head.className = "ysy-jobs-head";
+      var title = document.createElement("div");
+      title.className = "ysy-jobs-title";
+      title.textContent = "Trabalhos";
+      var sub = document.createElement("div");
+      sub.className = "ysy-jobs-sub";
+      sub.textContent = active + "/" + (Number(snap.max) || 3) + " ativos" +
+        (queued > 0 ? " · " + queued + " na fila" : "") +
+        (routeBusy ? " · rota ocupada" : "");
+      var stack = document.createElement("div");
+      stack.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column";
+      stack.appendChild(title);
+      stack.appendChild(sub);
+      head.appendChild(stack);
+      var openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "ysy-jobs-open";
+      openBtn.textContent = "Central";
+      openBtn.addEventListener("click", function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+        ysyJobsSetOpen(false);
+        try { if (window.YsyBridge && window.YsyBridge.openTaskCenter) window.YsyBridge.openTaskCenter(); } catch (e) {}
+      });
+      head.appendChild(openBtn);
+      panel.appendChild(head);
+
+      var list = jobs.slice();
+      list.sort(function (a, b) {
+        var ta = ysyJobTerminal(a.status), tb = ysyJobTerminal(b.status);
+        if (ta !== tb) return ta ? 1 : -1;
+        var ca = Number(a.createdAt) || 0, cb = Number(b.createdAt) || 0;
+        return ta ? cb - ca : ca - cb;
+      });
+      for (var j = 0; j < list.length; j++) {
+        var job = list[j] || {};
+        var st = job.status || "queued";
+        var row = document.createElement("button");
+        row.type = "button";
+        row.className = "ysy-job-row";
+        row.setAttribute("data-status", st);
+        var dot = document.createElement("span");
+        dot.className = "ysy-job-dot";
+        row.appendChild(dot);
+        var main = document.createElement("div");
+        main.className = "ysy-job-main";
+        var name = document.createElement("div");
+        name.className = "ysy-job-name";
+        name.textContent = job.title || (job.kind === "subagent" ? "Subagente" : "Tarefa");
+        main.appendChild(name);
+        var meta = document.createElement("div");
+        meta.className = "ysy-job-meta";
+        var bits = [];
+        bits.push(job.kind === "task" ? "Segundo plano" : "Equipe");
+        if (job.preset) bits.push(job.preset);
+        if (job.agent) bits.push(job.agent);
+        if (job.model) bits.push(job.model);
+        meta.textContent = bits.join(" · ");
+        main.appendChild(meta);
+        if (job.error && st !== "cancelled") {
+          var err = document.createElement("div");
+          err.className = "ysy-job-err";
+          err.textContent = String(job.error);
+          main.appendChild(err);
+        }
+        row.appendChild(main);
+        var state = document.createElement("span");
+        state.className = "ysy-job-state";
+        state.textContent = YSY_JOB_STATUS[st] || st;
+        row.appendChild(state);
+        (function (jid, jsid, jst) {
+          row.addEventListener("click", function (ev) {
+            try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+            ysyJobsSetOpen(false);
+            if (jsid) {
+              try { if (window.YsyBridge && window.YsyBridge.openSession) window.YsyBridge.openSession(String(jsid)); } catch (e) {}
+            } else {
+              try { if (window.YsyBridge && window.YsyBridge.openTaskCenter) window.YsyBridge.openTaskCenter(); } catch (e) {}
+            }
+          });
+        })(job.id || "", job.sessionId || "", st);
+        panel.appendChild(row);
+      }
+      if (routeBusy) {
+        var warn = document.createElement("div");
+        warn.className = "ysy-jobs-sub";
+        warn.style.cssText = "padding:8px 2px 2px";
+        warn.textContent = "WARP/WarpGuard ocupado: a fila espera a rota estabilizar.";
+        panel.appendChild(warn);
+      }
+    }
+    window.__ysyUpdateJobs = function (snap) {
+      try {
+        if (typeof snap === "string") snap = JSON.parse(snap);
+        if (!snap || typeof snap !== "object") return;
+        ysyJobsState.snap = snap;
+        ysyRenderJobs();
+      } catch (e) {}
+    };
+    window.__ysyRefreshJobs = function () {
+      try {
+        if (window.YsyBridge && window.YsyBridge.jobs) {
+          window.__ysyUpdateJobs(JSON.parse(window.YsyBridge.jobs()));
+        }
+      } catch (e) {}
+    };
 
     function ysyMarkActiveRow(el) {
       var all = document.querySelectorAll('[data-component="home-session-row-container"][data-ysy-active="1"]');
@@ -2608,6 +2937,8 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
       try { ysyEnhanceMessages(); } catch (e) {}
       try { ysyEnhanceTools(); } catch (e) {}
       try { ysyEnhanceSidebar(); } catch (e) {}
+      try { ysyEnsureTeamButton(); } catch (e) {}
+      try { ysySyncHasAttrs(); } catch (e) {}
     }
 
     /* ---------- aprimoramento incremental (sem varredura da pagina inteira) ---------- */
@@ -2615,7 +2946,7 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
     var ysyDirtyTools = new Set();
     var ysyDirty = {
       hero: false, chrome: false, sessionBrands: false,
-      sidebar: false, hideRows: false, route: false, dialog: false
+      sidebar: false, hideRows: false, route: false, dialog: false, has: false
     };
     var ysyFlushQueued = false;
     var ysyObs = null;
@@ -2649,6 +2980,14 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
       if (inToolOutput) return;
       try {
         if (el.closest('[data-component="dialog-v2"]') || el.matches('[data-component="dialog-v2"]')) ysyDirty.dialog = true;
+        if (el.closest('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]') ||
+            el.matches('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]')) {
+          ysyDirty.has = true;
+        }
+        if (el.closest('[data-slot="composer-touch-bar"], [data-slot="composer-touch-bar-mount"]') ||
+            el.matches('[data-slot="composer-touch-bar"], [data-slot="composer-touch-bar-mount"]')) {
+          ysyDirty.chrome = true;
+        }
         if (el.closest('[data-component="new-session"]') || el.matches('[data-component="new-session"]')) ysyDirty.hero = true;
         if (el.closest('[data-session-title]') || el.matches('[data-session-title]')) ysyDirty.sessionBrands = true;
         if (el.closest('[data-slot="home-session-row-container"]') || el.matches('[data-slot="home-sessions-list"]')) ysyDirty.sidebar = true;
@@ -2673,6 +3012,14 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
         if (node.querySelector('[data-slot="home-sessions-list"], [data-component="home-session-row-container"]')) ysyDirty.sidebar = true;
         if (node.querySelector('[data-component="settings-row"]')) ysyDirty.hideRows = true;
         if (node.matches('[data-component="dialog-v2"]') || node.querySelector('[data-component="dialog-v2"]')) ysyDirty.dialog = true;
+        if (node.matches('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]') ||
+            node.querySelector('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]')) {
+          ysyDirty.has = true;
+        }
+        if (node.matches('[data-slot="composer-touch-bar"], [data-slot="composer-touch-bar-mount"]') ||
+            node.querySelector('[data-slot="composer-touch-bar"], [data-slot="composer-touch-bar-mount"]')) {
+          ysyDirty.chrome = true;
+        }
         if (node.querySelector('[data-session-title]')) ysyDirty.sessionBrands = true;
         if (node.querySelector('header[data-slot="titlebar-v2"], [data-slot="home-panel"], [data-slot="mobile-tabs-drawer"]')) ysyDirty.chrome = true;
         if (node.querySelector('[data-component="new-session"]')) ysyDirty.hero = true;
@@ -2697,6 +3044,7 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
         tools.forEach(function (w) { try { ysyEnhanceTool(w); } catch (e) {} });
         if (ysyDirty.hero) { ysyDirty.hero = false; try { ysyEnsureEmptyHero(); } catch (e) {} }
         if (ysyDirty.hideRows) { ysyDirty.hideRows = false; try { ysyHideLockedRows(); } catch (e) {} }
+        if (ysyDirty.has) { ysyDirty.has = false; try { ysySyncHasAttrs(); } catch (e) {} }
         if (ysyDirty.sidebar) { ysyDirty.sidebar = false; try { ysyEnhanceSidebar(); } catch (e) {} }
         if (ysyDirty.sessionBrands) { ysyDirty.sessionBrands = false; try { ysyEnsureSessionBrands(); } catch (e) {} }
         if (ysyDirty.chrome) {
@@ -2704,12 +3052,15 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
           try { ysyEnsurePill(); ysyEnsureBrand(); } catch (e) {}
           try { ysyEnsureHomeBrand(); } catch (e) {}
           try { ysyEnsureDrawerBrand(); } catch (e) {}
+          try { ysyEnsureTeamButton(); } catch (e) {}
         }
         if (ysyDirty.route) {
           ysyDirty.route = false;
           ysyDirty.dialog = true;
+          ysyDirty.has = true;
           try { ysyEnsureEmptyHero(); } catch (e) {}
           try { ysyEnsureChrome(); } catch (e) {}
+          try { ysyEnsureTeamButton(); } catch (e) {}
           try { ysyHideLockedRows(); } catch (e) {}
           try { ysyEnhanceSidebar(); } catch (e) {}
         }
@@ -2725,6 +3076,18 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
       if (!records || !records.length) return;
       for (var i = 0; i < records.length; i++) {
         var r = records[i];
+        if (r.type === "attributes") {
+          var at = r.target;
+          if (at && at.nodeType === 1 && !ysyIsOwnedNode(at)) {
+            try {
+              if (at.matches('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]') ||
+                  at.closest('[data-component="tabs-v2"], [data-component="tabs"], [data-slot="session-mobile-view-tabs"], .session-review-v2-tabs-bar, [data-component="dialog-v2"], [data-component="settings-row"], [data-slot="model-selector-drawer"]')) {
+                ysyDirty.has = true;
+              }
+            } catch (e) {}
+          }
+          continue;
+        }
         if (r.type !== "childList") continue;
         var target = r.target;
         if (ysyIsOwnedNode(target)) continue;
@@ -2926,6 +3289,51 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
         attributeFilter: ["data-color-scheme", "data-theme"]
       });
     } catch (e) {}
+
+    /* Substitui os :has() do CSS por atributos geridos aqui (abarate o custo
+       de recálculo de estilo no WebView). */
+    function ysySyncHasAttrs() {
+      try {
+        var wraps = document.querySelectorAll(
+          '[data-slot="tabs-v2-trigger-wrapper"],[data-slot="tabs-trigger-wrapper"]');
+        for (var i = 0; i < wraps.length; i++) {
+          var w = wraps[i];
+          var on = false;
+          try { on = !!(w.hasAttribute("data-selected") || w.querySelector("[data-selected]")); } catch (e) {}
+          if (on) {
+            if (w.getAttribute("data-ysy-sel") !== "1") w.setAttribute("data-ysy-sel", "1");
+          } else if (w.hasAttribute("data-ysy-sel")) {
+            w.removeAttribute("data-ysy-sel");
+          }
+        }
+        var dialogs = document.querySelectorAll('[data-component="dialog-v2"]');
+        for (var j = 0; j < dialogs.length; j++) {
+          var d = dialogs[j];
+          var dm = false;
+          try { dm = !!d.querySelector(".model-dialog"); } catch (e) {}
+          if (dm) {
+            if (d.getAttribute("data-ysy-model-dialog") !== "1") d.setAttribute("data-ysy-model-dialog", "1");
+          } else if (d.hasAttribute("data-ysy-model-dialog")) {
+            d.removeAttribute("data-ysy-model-dialog");
+          }
+        }
+        var rows = document.querySelectorAll('[data-component="settings-row"]');
+        for (var k = 0; k < rows.length; k++) {
+          var r = rows[k];
+          var ctl = null;
+          try { ctl = r.querySelector('[data-slot="settings-row-control"]'); } catch (e) {}
+          var chk = false;
+          if (ctl) {
+            try { chk = !!ctl.querySelector('[data-checked],[aria-checked="true"],[data-state="checked"]'); } catch (e) {}
+          }
+          if (chk) {
+            if (r.getAttribute("data-ysy-checked") !== "1") r.setAttribute("data-ysy-checked", "1");
+          } else if (r.hasAttribute("data-ysy-checked")) {
+            r.removeAttribute("data-ysy-checked");
+          }
+        }
+      } catch (e) {}
+    }
 
     /* linhas de tema/fonte/shell: reforco por JS (WebView sem :has) */
     function ysyHideLockedRows() {
@@ -3244,9 +3652,14 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
       ysyEnsureChrome();
       ysyHideLockedRows();
       ysyEnhanceAll();
+      ysyEnsureJobsUi();
+      ysyRenderJobs();
       try {
         ysyObs = new MutationObserver(ysyOnMutations);
-        ysyObs.observe(document.documentElement, { childList: true, subtree: true });
+        ysyObs.observe(document.documentElement, {
+          childList: true, subtree: true, attributes: true,
+          attributeFilter: ["data-selected", "data-checked", "aria-checked", "data-state"]
+        });
         try { ysyObs.takeRecords(); } catch (e) {}
       } catch (e) {}
       try {
@@ -3276,10 +3689,15 @@ html[data-motion="reduce"] [data-slot="session-turn-thinking"] [data-component="
             ysyOnRouteChange();
             ysyQueueFlush();
             window.__ysyRefreshStatus();
+            window.__ysyRefreshJobs();
             ysySyncScheme();
           }
         });
-        window.addEventListener("focus", window.__ysyRefreshStatus);
+        window.addEventListener("focus", function () {
+          window.__ysyRefreshStatus();
+          window.__ysyRefreshJobs();
+        });
+        setTimeout(window.__ysyRefreshJobs, 300);
       } catch (e) {}
       var ysyTries = 0;
       (function ysyRetryPill() {

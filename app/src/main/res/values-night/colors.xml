@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Estados das folhas nativas: Midnight Teal (escuro) -->
+    <color name="ysy_state_ok">#4ADE80</color>
+    <color name="ysy_state_warn">#FBBF24</color>
+</resources>

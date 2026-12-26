@@ -288,6 +288,12 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<String> cameraPermLauncher;
     /** Receptor del aviso de reinicio del runtime (para recargar la pagina). */
     private android.content.BroadcastReceiver runtimeRestartReceiver = null;
+    /** Receptor de cambios de la cola de subagentes/tareas (MultiAgentManager). */
+    private android.content.BroadcastReceiver jobsReceiver = null;
+    private View controlsSheetContent = null;
+    private BottomSheetDialog controlsSheetDialog = null;
+    private Handler controlsSheetHandler = null;
+    private Runnable controlsSheetTick = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -659,6 +665,7 @@ public class MainActivity extends AppCompatActivity {
                         shimMenuSelect();
                         shimTerminalMobile();
                         pushYsyStatus();
+                        pushJobsSnapshot();
                     }
                     return;
                 }
@@ -832,6 +839,7 @@ public class MainActivity extends AppCompatActivity {
         // Aviso de reinicio del runtime: recarga la pagina sin reiniciar
         // la app a mano.
         registerRuntimeRestartReceiver();
+        registerJobsReceiver();
         storagePermLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     // Concedido: Descargas publicas. Denegado: se comparte
@@ -896,6 +904,21 @@ public class MainActivity extends AppCompatActivity {
         }
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage msg) {
+                try {
+                    if (msg != null) {
+                        String level = msg.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR ? "E"
+                                : msg.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.WARNING ? "W" : "I";
+                        String m = msg.message() == null ? "" : msg.message();
+                        if (m.length() > 500) m = m.substring(0, 500) + "…";
+                        YsyLog.add("web/" + level, m + " (" + msg.lineNumber() + ")");
+                    }
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
@@ -2382,6 +2405,158 @@ public class MainActivity extends AppCompatActivity {
         public String status() {
             return ysyStatusJson();
         }
+
+        @JavascriptInterface
+        public void openTeam(final String sessionId) {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                ysyTapHaptic();
+                TeamSheet.show(MainActivity.this, ysyStrings(),
+                        sessionId == null ? "" : sessionId.trim());
+            });
+        }
+
+        @JavascriptInterface
+        public void openTaskCenter() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                ysyTapHaptic();
+                TaskCenterSheet.show(MainActivity.this, ysyStrings(),
+                        MainActivity.this::openSessionFromNative);
+            });
+        }
+
+        @JavascriptInterface
+        public void openManager() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                ysyTapHaptic();
+                ManagerSheet.show(MainActivity.this, ysyStrings());
+            });
+        }
+
+        @JavascriptInterface
+        public void openSession(final String sessionId) {
+            runOnUiThread(() -> openSessionFromNative(sessionId));
+        }
+
+        @JavascriptInterface
+        public String jobs() {
+            try {
+                return MultiAgentManager.snapshot(MainActivity.this).toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+    }
+
+    private YsySheet.Strings ysyStrings() {
+        return new YsySheet.Strings() {
+            @Override
+            public String t(String pt, String en) {
+                return T(pt, en);
+            }
+        };
+    }
+
+    private void registerJobsReceiver() {
+        try {
+            BroadcastReceiver rc = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context ctx, Intent intent) {
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        pushJobsSnapshot();
+                        if (controlsSheetDialog != null && controlsSheetDialog.isShowing()) {
+                            refreshControlsSheet(controlsSheetContent);
+                            armControlsSheetTick();
+                        }
+                        pushYsyStatus();
+                    });
+                }
+            };
+            ContextCompat.registerReceiver(this, rc,
+                    new IntentFilter(MultiAgentManager.ACTION_JOBS_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
+            jobsReceiver = rc;
+        } catch (Exception e) {
+            Log.d("OpenCode", "receptor de trabalhos falhou: " + e);
+        }
+    }
+
+    /** Empuja a fila de subagentes/tarefas para o painel flutuante do composer. */
+    private void pushJobsSnapshot() {
+        if (web == null || !BuildConfig.V2) return;
+        try {
+            JSONObject snap = MultiAgentManager.snapshot(this);
+            String js = snap == null ? "{}" : snap.toString();
+            // Va entre comillas JSON y se parsea en JS: un titulo con comillas,
+            // saltos de linea o U+2028 no puede romper el script inyectado.
+            String arg = JSONObject.quote(js);
+            web.evaluateJavascript(
+                    "(function(){try{var s=JSON.parse(" + arg + ");"
+                            + "if(window.__ysyUpdateJobs)window.__ysyUpdateJobs(s);"
+                            + "return 'ok';}catch(e){return 'ERR:'+e;}})()", null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Abre uma sessao do runtime na UI (usado pela central de tarefas e pelo painel). */
+    private void openSessionFromNative(String sid) {
+        if (sid == null || sid.trim().isEmpty() || isFinishing() || isDestroyed()) return;
+        sid = sid.trim();
+        if (!serverOpen || web == null) {
+            pendingSessionId = sid;
+            if (splashDone) enterChatBlocking();
+            return;
+        }
+        setFullscreen(true);
+        try {
+            if (shareDialog != null) shareDialog.dismiss();
+        } catch (Exception ignored) {
+        }
+        webLoad(shareSessionUrl(sid));
+    }
+
+    @SuppressWarnings("StringBufferReplaceableByString")
+    private String diagnosticsExtra() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("versaoRuntime=").append(LocalRuntime.activeVersion(this));
+        sb.append(" servidor=").append(serverOpen ? "ativo" : "parado");
+        sb.append(" warpLigado=").append(WarpClient.enabled(this));
+        sb.append(" warpEstado=").append(WarpClient.stateName());
+        sb.append(" warpRodando=").append(WarpClient.running());
+        sb.append(" warpGuard=").append(WarpGuard.enabled(this));
+        sb.append(" autoJb=").append(AutoJb.enabled(this));
+        sb.append(" autoJbAtivo=").append(AutoJb.active(this));
+        try {
+            JSONObject snap = MultiAgentManager.snapshot(this);
+            sb.append(" trabalhosAtivos=").append(snap.optInt("active", 0));
+            sb.append(" fila=").append(snap.optInt("queued", 0));
+            sb.append(" rotaOcupada=").append(snap.optBoolean("routeBusy", false));
+        } catch (Exception ignored) {
+        }
+        return sb.toString();
+    }
+
+    private void startDiagnostics() {
+        if (isFinishing() || isDestroyed()) return;
+        ysySheetHaptic();
+        DiagnosticsSheet.start(this, web, ysyStrings(), diagnosticsExtra());
+    }
+
+    private static String jsStringValue(String raw) {
+        if (raw == null) return "";
+        String v = raw.trim();
+        if (v.isEmpty() || "null".equals(v) || "undefined".equals(v)) return "";
+        try {
+            JSONArray a = new JSONArray("[" + v + "]");
+            Object o = a.opt(0);
+            if (o == null || o == JSONObject.NULL) return "";
+            return String.valueOf(o);
+        } catch (Exception e) {
+            return v;
+        }
     }
 
     private String ysyStatusJson() {
@@ -3819,6 +3994,8 @@ public class MainActivity extends AppCompatActivity {
         dialog.setContentView(content);
         styleShareSheet(dialog);
         sheetFingerprint = "";
+        controlsSheetContent = content;
+        controlsSheetDialog = dialog;
 
         refreshControlsSheet(content);
 
@@ -3838,6 +4015,7 @@ public class MainActivity extends AppCompatActivity {
                         "WARP will start with the server."));
             }
             refreshControlsSheet(content);
+            armControlsSheetTick();
             pushYsyStatus();
         });
         swGuard.setOnCheckedChangeListener((btn, checked) -> {
@@ -3857,9 +4035,28 @@ public class MainActivity extends AppCompatActivity {
                         "Auto JB on with an empty prompt: nothing will be injected. Edit the prompt."));
             }
             refreshControlsSheet(content);
+            armControlsSheetTick();
             pushYsyStatus();
         });
 
+        content.findViewById(R.id.btnOpenTeam).setOnClickListener(v -> {
+            dialog.dismiss();
+            openTeamFromControls();
+        });
+        content.findViewById(R.id.btnOpenTasks).setOnClickListener(v -> {
+            dialog.dismiss();
+            ysySheetHaptic();
+            TaskCenterSheet.show(this, ysyStrings(), this::openSessionFromNative);
+        });
+        content.findViewById(R.id.btnOpenManager).setOnClickListener(v -> {
+            dialog.dismiss();
+            ysySheetHaptic();
+            ManagerSheet.show(this, ysyStrings());
+        });
+        content.findViewById(R.id.btnDiagnostics).setOnClickListener(v -> {
+            dialog.dismiss();
+            startDiagnostics();
+        });
         content.findViewById(R.id.btnAutoJbEdit).setOnClickListener(v -> {
             dialog.dismiss();
             showAutoJbDialog();
@@ -3922,20 +4119,77 @@ public class MainActivity extends AppCompatActivity {
         });
 
         dialog.show();
-        final Handler sheetHandler = new Handler(Looper.getMainLooper());
-        final Runnable sheetTick = new Runnable() {
-            @Override
-            public void run() {
-                if (!dialog.isShowing()) return;
-                refreshControlsSheet(content);
-                sheetHandler.postDelayed(this, 900);
-            }
-        };
-        sheetHandler.postDelayed(sheetTick, 350);
+        if (controlsSheetHandler == null) {
+            controlsSheetHandler = new Handler(Looper.getMainLooper());
+        }
+        armControlsSheetTick();
         dialog.setOnDismissListener(d -> {
-            sheetHandler.removeCallbacks(sheetTick);
+            if (controlsSheetHandler != null && controlsSheetTick != null) {
+                controlsSheetHandler.removeCallbacks(controlsSheetTick);
+            }
+            controlsSheetTick = null;
+            if (controlsSheetDialog != null && controlsSheetDialog.equals(d)) {
+                controlsSheetDialog = null;
+                controlsSheetContent = null;
+            }
             sheetFingerprint = "";
         });
+    }
+
+    /** Pede a sessao atual ao JS e abre a folha Equipe (ou a central se nao houver). */
+    private void openTeamFromControls() {
+        ysySheetHaptic();
+        final Runnable fallback = () -> {
+            if (isFinishing() || isDestroyed()) return;
+            TeamSheet.show(this, ysyStrings(), "");
+        };
+        if (web == null || !BuildConfig.V2 || !serverOpen) {
+            fallback.run();
+            return;
+        }
+        try {
+            web.evaluateJavascript(
+                    "(function(){try{return (window.ysyCurrentSessionId&&window.ysyCurrentSessionId())||'';}"
+                            + "catch(e){return '';}})()",
+                    value -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        String sid = jsStringValue(value);
+                        TeamSheet.show(MainActivity.this, ysyStrings(), sid);
+                    });
+        } catch (Exception e) {
+            fallback.run();
+        }
+    }
+
+    /**
+     * A folha de controles so faz polling enquanto o WARP esta ocupado ou a
+     * trocar de IP. Quando idle, nada de timer a redesenhar a folha: o estado
+     * e atualizado pelas acoes e pelo broadcast de trabalhos.
+     */
+    private void armControlsSheetTick() {
+        if (controlsSheetHandler == null) {
+            controlsSheetHandler = new Handler(Looper.getMainLooper());
+        }
+        if (controlsSheetTick != null) {
+            controlsSheetHandler.removeCallbacks(controlsSheetTick);
+            controlsSheetTick = null;
+        }
+        final BottomSheetDialog dlg = controlsSheetDialog;
+        if (dlg == null || !dlg.isShowing()) return;
+        if (!(WarpClient.busy() || WarpClient.rotatingNow())) return;
+        controlsSheetTick = new Runnable() {
+            @Override
+            public void run() {
+                if (controlsSheetDialog != dlg || !dlg.isShowing()) return;
+                refreshControlsSheet(controlsSheetContent);
+                if (WarpClient.busy() || WarpClient.rotatingNow()) {
+                    controlsSheetHandler.postDelayed(this, 550);
+                } else {
+                    controlsSheetTick = null;
+                }
+            }
+        };
+        controlsSheetHandler.postDelayed(controlsSheetTick, 550);
     }
 
     private void tintDot(View dot, int color) {
@@ -3950,10 +4204,13 @@ public class MainActivity extends AppCompatActivity {
         // recolocan interruptores (cada setText provocaba medir y redibujar
         // la hoja entera cada 700 ms mientras el chat corre detras).
         String snapPrompt = AutoJb.prompt(this).trim();
+        boolean jbActiveNow = AutoJb.active(this);
+        int jbProjects = AutoJb.projectAssignments(this).length();
         String fp = serverOpen + "|" + fullscreen + "|" + BuildConfig.V2_LAB
                 + "|" + WarpClient.enabled(this)
                 + "|" + WarpGuard.enabled(this)
                 + "|" + AutoJb.enabled(this)
+                + "|" + jbActiveNow + "|" + jbProjects
                 + "|" + snapPrompt.length()
                 + "|" + WarpClient.running()
                 + "|" + WarpClient.rotatingNow()
@@ -3969,7 +4226,7 @@ public class MainActivity extends AppCompatActivity {
         boolean guard = WarpGuard.enabled(this);
         boolean jbOn = AutoJb.enabled(this);
         String jbPrompt = AutoJb.prompt(this).trim();
-        boolean jbActive = jbOn && !jbPrompt.isEmpty();
+        boolean jbActive = jbOn && jbActiveNow;
 
         TextView summary = root.findViewById(R.id.ysySummary);
         if (summary != null) {
@@ -4065,13 +4322,19 @@ public class MainActivity extends AppCompatActivity {
             if (!jbOn) {
                 txtAutoJb.setText(T("Desativado — sem prompt ativo", "Off — no active prompt"));
                 txtAutoJb.setTextColor(normalCol);
-            } else if (jbPrompt.isEmpty()) {
+            } else if (!jbActive) {
                 txtAutoJb.setText(T("Ativado — prompt vazio (nada é injetado)",
                         "On — empty prompt (nothing injected)"));
                 txtAutoJb.setTextColor(errCol);
+            } else if (jbPrompt.isEmpty()) {
+                txtAutoJb.setText(T("Ativado — só por projeto (", "On — per project only (")
+                        + jbProjects + T(" projeto(s))", " project(s))"));
+                txtAutoJb.setTextColor(normalCol);
             } else {
-                txtAutoJb.setText(T("Ativado — prompt ativo (", "On — active prompt (")
-                        + jbPrompt.length() + T(" caracteres)", " chars)"));
+                String extra = jbProjects > 0
+                        ? T(" + ", " + ") + jbProjects + T(" projeto(s)", " project(s)") : "";
+                txtAutoJb.setText(T("Ativado — prompt global", "On — global prompt")
+                        + extra + " (" + jbPrompt.length() + T(" caracteres)", " chars)"));
                 txtAutoJb.setTextColor(normalCol);
             }
         }
@@ -4092,166 +4355,15 @@ public class MainActivity extends AppCompatActivity {
         if (btnPanel != null) btnPanel.setVisibility(chatOnly() ? View.GONE : View.VISIBLE);
     }
 
-    /** Editor del Auto JB: interruptor, prompt propio y presets locales. */
+    /** Editor do Auto JB: prompt global, predefinicoes e atribuicao por projeto. */
     private void showAutoJbDialog() {
         ysySheetHaptic();
-        final BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_auto_jb, null);
-        dialog.setContentView(content);
-        styleShareSheet(dialog);
-
-        final MaterialSwitch sw = content.findViewById(R.id.swAutoJbEditor);
-        final EditText edt = content.findViewById(R.id.edtAutoJbPrompt);
-        final TextView warn = content.findViewById(R.id.txtAutoJbWarn);
-        final Spinner spin = content.findViewById(R.id.spinPreset);
-        final MaterialButton btnSavePreset = content.findViewById(R.id.btnSavePreset);
-        final MaterialButton btnDelete = content.findViewById(R.id.btnDeletePreset);
-        final MaterialButton btnCancel = content.findViewById(R.id.btnAutoJbCancel);
-        final MaterialButton btnSave = content.findViewById(R.id.btnAutoJbSave);
-
-        sw.setChecked(AutoJb.enabled(this));
-        edt.setText(AutoJb.prompt(this));
-
-        final java.util.List<String> presetNames = new ArrayList<>();
-        final java.util.List<String> presetPrompts = new ArrayList<>();
-        final ArrayAdapter<String> adapter =
-                new ArrayAdapter<>(this, R.layout.item_preset_spinner, presetNames);
-        adapter.setDropDownViewResource(R.layout.item_preset_dropdown);
-        spin.setAdapter(adapter);
-
-        final Runnable[] reloadPresets = new Runnable[1];
-        reloadPresets[0] = () -> {
-            presetNames.clear();
-            presetPrompts.clear();
-            JSONArray arr = AutoJb.presets(this);
-            if (arr.length() == 0) {
-                presetNames.add(T("(sem predefinições)", "(no presets)"));
-                presetPrompts.add(null);
-                adapter.notifyDataSetChanged();
-                spin.setEnabled(false);
-                btnDelete.setEnabled(false);
-                return;
-            }
-            presetNames.add(T("Escolher predefinição…", "Choose preset…"));
-            presetPrompts.add(null);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                presetNames.add(o.optString("name", "?"));
-                presetPrompts.add(o.optString("prompt", ""));
-            }
-            adapter.notifyDataSetChanged();
-            spin.setEnabled(true);
-            btnDelete.setEnabled(true);
-            spin.setSelection(0);
-        };
-        reloadPresets[0].run();
-
-        final Runnable updateWarn = () -> {
-            boolean show = sw.isChecked() && edt.getText().toString().trim().isEmpty();
-            warn.setVisibility(show ? View.VISIBLE : View.GONE);
-        };
-        updateWarn.run();
-
-        spin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                if (pos <= 0 || pos >= presetPrompts.size()) return;
-                String p = presetPrompts.get(pos);
-                if (p != null) edt.setText(p);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-
-        sw.setOnCheckedChangeListener((b, checked) -> updateWarn.run());
-        edt.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(android.text.Editable s) {
-                updateWarn.run();
-            }
-        });
-
-        btnSavePreset.setOnClickListener(v -> {
-            final String p = edt.getText().toString();
-            if (p.trim().isEmpty()) {
-                toastWarp(T("Escreva o prompt antes de salvar.",
-                        "Write the prompt before saving."));
-                return;
-            }
-            final EditText nameIn = new EditText(this);
-            nameIn.setHint(T("Nome da predefinição", "Preset name"));
-            nameIn.setSingleLine(true);
-            nameIn.setTextColor(attrColor(com.google.android.material.R.attr.colorOnSurface));
-            int pad = dp(20);
-            android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
-            wrap.setPadding(pad, dp(8), pad, 0);
-            wrap.addView(nameIn, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(T("Salvar predefinição", "Save preset"))
-                    .setView(wrap)
-                    .setPositiveButton(T("Salvar", "Save"), (d, w) -> {
-                        String name = nameIn.getText().toString().trim();
-                        if (name.isEmpty()) return;
-                        AutoJb.savePreset(this, name, p);
-                        reloadPresets[0].run();
-                        toastWarp(T("Predefinição salva", "Preset saved"));
-                    })
-                    .setNegativeButton(T("Cancelar", "Cancel"), null)
-                    .show();
-        });
-
-        btnDelete.setOnClickListener(v -> {
-            int pos = spin.getSelectedItemPosition();
-            if (pos <= 0 || pos >= presetNames.size() || pos >= presetPrompts.size()
-                    || presetPrompts.get(pos) == null) {
-                toastWarp(T("Escolha uma predefinição para excluir",
-                        "Choose a preset to delete"));
-                return;
-            }
-            String name = presetNames.get(pos);
-            AutoJb.deletePreset(this, name);
-            reloadPresets[0].run();
-            toastWarp(T("Predefinição excluída: ", "Preset deleted: ") + name);
-        });
-
-        btnCancel.setOnClickListener(v -> {
-            dialog.dismiss();
-            showControlsSheet();
-        });
-        btnSave.setOnClickListener(v -> {
-            String p = edt.getText().toString();
-            boolean on = sw.isChecked();
-            AutoJb.setEnabled(this, on);
-            AutoJb.setPrompt(this, p);
-            AutoJb.apply(this);
+        AutoJbSheet.show(this, ysyStrings(), () -> {
             pushYsyStatus();
-            if (on && p.trim().isEmpty()) {
-                toastWarp(T("Auto JB ativado sem prompt: nada será injetado.",
-                        "Auto JB on with an empty prompt: nothing will be injected."));
-            } else if (on) {
-                toastWarp(T("Auto JB ativo no AGENTS.md", "Auto JB active in AGENTS.md"));
-            } else {
-                toastWarp(T("Auto JB desativado: bloco removido",
-                        "Auto JB off: block removed"));
+            if (!isFinishing() && !isDestroyed()) {
+                showControlsSheet();
             }
-            dialog.dismiss();
-            showControlsSheet();
         });
-
-        dialog.show();
     }
 
     /** Opciones de arranque y viga. Cada una trae su definicin (ES/EN);
@@ -5910,6 +6022,19 @@ private void refreshAppUpdateBtn() {
             }
         } catch (Exception ignored) {
         }
+        try {
+            if (jobsReceiver != null) {
+                unregisterReceiver(jobsReceiver);
+                jobsReceiver = null;
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            if (controlsSheetHandler != null && controlsSheetTick != null) {
+                controlsSheetHandler.removeCallbacks(controlsSheetTick);
+            }
+        } catch (Exception ignored) {
+        }
         super.onDestroy();
     }
 
@@ -6326,7 +6451,20 @@ private void refreshAppUpdateBtn() {
     }
 
     private void log(String m) {
+        try {
+            YsyLog.add("app", m);
+        } catch (Throwable ignored) {
+        }
+        if (txtLog == null) return;
         txtLog.append("\n" + m + "\n");
+        // Evita que o TextView do registro (oculto no chat) cresca sem limite.
+        try {
+            CharSequence cs = txtLog.getText();
+            if (cs != null && cs.length() > 64000) {
+                txtLog.setText(cs.subSequence(cs.length() - 48000, cs.length()));
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private boolean isPortOpen() {

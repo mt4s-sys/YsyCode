@@ -768,6 +768,23 @@ public final class LocalRuntime {
         }
     }
 
+    /** Proyectos recordados (raices canonicas), en orden de apertura. */
+    public static List<String> rememberedProjectDirs(Context ctx) {
+        ArrayList<String> out = new ArrayList<>();
+        try {
+            Set<String> dirs = ctx.getApplicationContext()
+                    .getSharedPreferences(PREF_PROJECTS, Context.MODE_PRIVATE)
+                    .getStringSet(PREF_PROJECT_DIRS, null);
+            if (dirs != null) {
+                for (String d : dirs) {
+                    if (d != null && !d.isEmpty()) out.add(d);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
     private static void rememberProject(Context app, String dir) {
         if (dir == null || dir.isEmpty()) return;
         try {
@@ -792,6 +809,13 @@ public final class LocalRuntime {
             }
             sp.edit().putStringSet(PREF_PROJECT_DIRS, set).apply();
             Log.i(TAG, "proyecto recordado: " + dir);
+            // Si el proyecto tiene una predefinicion de Auto JB asignada, se
+            // aplica en cuanto el proyecto se recuerda (sin esperar al proximo
+            // arranque).
+            try {
+                AutoJb.onProjectRemembered(app, key);
+            } catch (Exception ignored) {
+            }
         } catch (Exception e) {
             Log.w(TAG, "no se pudo recordar el proyecto: " + e);
         }

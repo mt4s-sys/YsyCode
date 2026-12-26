@@ -187,6 +187,19 @@ final class WarpGuard {
         }
     }
 
+    /**
+     * true mientras WarpGuard/WARP estan rotando, reanudando o tienen
+     * sesiones esperando ruta. El planificador de multiagente lo consulta
+     * antes de arrancar un trabajo en cola: no gasta cupo en una ruta a
+     * medio cambiar.
+     */
+    static boolean routeBusy() {
+        synchronized (LOCK) {
+            if (handling || retryScheduled || !pending.isEmpty()) return true;
+        }
+        return WarpClient.busy() || WarpClient.rotatingNow();
+    }
+
     /** Al parar el runtime se cancela cualquier rotacion/reanudacion pendiente. */
     static void onRuntimeStopped() {
         synchronized (LOCK) {
