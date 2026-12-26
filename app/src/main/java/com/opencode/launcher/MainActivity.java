@@ -5467,13 +5467,13 @@ private void refreshAppUpdateBtn() {
     /** Fallback para Android < 30 o cuando el sistema no anima el IME. */
     private void animateImeFallback(int target) {
         cancelImeFallback();
-        if (target < 0) target = 0;
+        final int to = Math.max(0, target);
         final int from = imeBottom;
-        if (from == target) {
+        if (from == to) {
             scheduleWebResize();
             return;
         }
-        ValueAnimator anim = ValueAnimator.ofInt(from, target);
+        ValueAnimator anim = ValueAnimator.ofInt(from, to);
         anim.setDuration(180L);
         anim.setInterpolator(new DecelerateInterpolator());
         anim.addUpdateListener(a -> applyImeBottom((Integer) a.getAnimatedValue()));
@@ -5489,7 +5489,7 @@ private void refreshAppUpdateBtn() {
             public void onAnimationEnd(Animator animation) {
                 if (imeFallbackAnim == animation) imeFallbackAnim = null;
                 if (!canceled) {
-                    applyImeBottom(target);
+                    applyImeBottom(to);
                     flushWebResize();
                 }
             }
