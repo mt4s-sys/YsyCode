@@ -13,9 +13,10 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
+
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
@@ -80,6 +81,10 @@ final class YsySheet {
             ViewGroup.LayoutParams lp = sheet.getLayoutParams();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             sheet.setLayoutParams(lp);
+            try {
+                dialog.getBehavior().setSkipCollapsed(true);
+            } catch (Exception ignored) {
+            }
         });
     }
 
@@ -96,17 +101,21 @@ final class YsySheet {
     /** Crea una hoja con scroll vertical y cabecera estándar. */
     static Layout sheet(Activity act, String title, String subtitle) {
         BottomSheetDialog dialog = new BottomSheetDialog(act);
-        ScrollView scroll = new ScrollView(act);
+        // NestedScrollView (nao ScrollView) para o BottomSheetBehavior
+        // cooperar com a rolagem: sem isso, ao subir o conteudo o gesto
+        // para baixo era capturado pela folha e nao voltava ao topo.
+        NestedScrollView scroll = new NestedScrollView(act);
         scroll.setBackgroundResource(R.drawable.bg_share_sheet);
         scroll.setClipToPadding(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setNestedScrollingEnabled(true);
         scroll.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(act, 20);
         root.setPadding(pad, dp(act, 10), pad, dp(act, 20));
-        scroll.addView(root, new ScrollView.LayoutParams(
+        scroll.addView(root, new NestedScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setContentView(scroll);
         style(dialog);

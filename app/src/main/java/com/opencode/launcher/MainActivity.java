@@ -199,6 +199,9 @@ public class MainActivity extends AppCompatActivity {
     private int imeBottom = 0;
     /** Ultimo alto objetivo del IME (puede ir por delante durante la animacion). */
     private int imeTarget = 0;
+    /** Ultimo alto intermedio recibido del sistema durante la animacion. */
+    private int imeLive = 0;
+    private boolean imeProgressSeen = false;
     /** true mientras el sistema anima el IME (WindowInsetsAnimationCompat). */
     private boolean imeAnimating = false;
     private ValueAnimator imeFallbackAnim = null;
@@ -211,7 +214,7 @@ public class MainActivity extends AppCompatActivity {
         if (!imeAnimating) return;
         imeAnimating = false;
         cancelImeFallback();
-        applyImeBottom(imeTarget);
+        applyImeBottom(imeProgressSeen ? imeLive : imeTarget);
         flushWebResize();
     };
     /** Alto de la barra de estado: la web arranca por debajo de ella. */
@@ -353,12 +356,12 @@ public class MainActivity extends AppCompatActivity {
                 applyStatusTop();
                 scheduleWebResize();
             }
-            if (ime != imeTarget) {
-                imeTarget = ime;
-                // Si el sistema ya aviso que empieza una animacion del IME
-                // (onPrepare), no lanzamos el fallback: onProgress la sigue.
-                if (!imeAnimating) animateImeFallback(ime);
-            }
+            if (ime != imeTarget) imeTarget = ime;
+            // Si el sistema ya aviso que empieza una animacion del IME
+            // (onPrepare), no lanzamos el fallback: onProgress la sigue.
+            // Despues de onEnd, aunque el objetivo sea el mismo, si el alto
+            // aplicado quedo atras se reconcilia aqui.
+            if (!imeAnimating && ime != imeBottom) animateImeFallback(ime);
             return insets;
         });
         if (Build.VERSION.SDK_INT >= 30) {
@@ -370,6 +373,7 @@ public class MainActivity extends AppCompatActivity {
                             super.onPrepare(animation);
                             if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) == 0) return;
                             imeAnimating = true;
+                            imeProgressSeen = false;
                             cancelImeFallback();
                             if (boxContent != null) {
                                 boxContent.removeCallbacks(imeWatchdog);
@@ -391,9 +395,16 @@ public class MainActivity extends AppCompatActivity {
                             if (ime) {
                                 if (!imeAnimating) {
                                     imeAnimating = true;
+                                    imeProgressSeen = false;
                                     cancelImeFallback();
+                                    if (boxContent != null) {
+                                        boxContent.removeCallbacks(imeWatchdog);
+                                        boxContent.postDelayed(imeWatchdog, 600L);
+                                    }
                                 }
-                                applyImeBottom(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+                                imeLive = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                                imeProgressSeen = true;
+                                applyImeBottom(imeLive);
                             }
                             return insets;
                         }
@@ -405,7 +416,10 @@ public class MainActivity extends AppCompatActivity {
                             imeAnimating = false;
                             if (boxContent != null) boxContent.removeCallbacks(imeWatchdog);
                             cancelImeFallback();
-                            applyImeBottom(imeTarget);
+                            // onApplyWindowInsets puede llegar despues de onEnd;
+                            // usar el ultimo valor animado evita saltar para o
+                            // alvo antigo (abertura lenta / fecho bugado).
+                            applyImeBottom(imeProgressSeen ? imeLive : imeTarget);
                             flushWebResize();
                         }
                     };
@@ -4868,10 +4882,9 @@ public class MainActivity extends AppCompatActivity {
         backdrop.setAlpha(0f);
         backdrop.animate().alpha(1f).setDuration(240).start();
 
-        // Entrada unica e curta: sem botoes/aneis pulsando em loop nem
-        // brilho deslizando para sempre. O splash costuma ficar visivel
-        // enquanto o runtime sobe; animacoes infinitas seguravam a GPU e o
-        // compositor ocupados o arranque inteiro.
+        // Entrada curta + halo respirando devagar e orbitas girando (~30 fps),
+        // tudo cancelado por stopSplashAnimations/hideSplash. Sem shimmer nem
+        // ponto de status piscando para sempre.
         if (splashProgressShimmer != null) splashProgressShimmer.setVisibility(View.GONE);
         if (splashStatusDot != null) splashStatusDot.setAlpha(1f);
 
@@ -4886,7 +4899,22 @@ public class MainActivity extends AppCompatActivity {
         DecelerateInterpolator dec = new DecelerateInterpolator();
         if (splashHalo != null) {
             splashHalo.setAlpha(0f);
-            splashHalo.animate().alpha(0.72f).setDuration(320).setInterpolator(dec).start();
+            splashHalo.setScaleX(1f);
+            splashHalo.setScaleY(1f);
+            splashHalo.animate().alpha(0.72f).scaleX(1f).scaleY(1f)
+                    .setDuration(320).setInterpolator(dec)
+                    .withEndAction(() -> {
+                        if (splashDone || splashHalo == null) return;
+                        splashHaloAnim = ObjectAnimator.ofPropertyValuesHolder(splashHalo,
+                                PropertyValuesHolder.ofFloat("alpha", 0.72f, 0.34f),
+                                PropertyValuesHolder.ofFloat("scaleX", 0.96f, 1.08f),
+                                PropertyValuesHolder.ofFloat("scaleY", 0.96f, 1.08f));
+                        splashHaloAnim.setDuration(1900);
+                        splashHaloAnim.setRepeatMode(ValueAnimator.REVERSE);
+                        splashHaloAnim.setRepeatCount(ValueAnimator.INFINITE);
+                        splashHaloAnim.setInterpolator(new LinearInterpolator());
+                        splashHaloAnim.start();
+                    }).start();
         }
         splashOrbit.animate().alpha(1f).scaleX(1f).scaleY(1f)
                 .setDuration(380).setInterpolator(dec).start();
@@ -5461,7 +5489,6 @@ private void refreshAppUpdateBtn() {
         if (px == imeBottom) return;
         imeBottom = px;
         applyChatPadding();
-        scheduleWebResize();
     }
 
     /** Fallback para Android < 30 o cuando el sistema no anima el IME. */
@@ -5469,8 +5496,10 @@ private void refreshAppUpdateBtn() {
         cancelImeFallback();
         final int to = Math.max(0, target);
         final int from = imeBottom;
-        if (from == to) {
-            scheduleWebResize();
+        if (from == to) return;
+        if (Math.abs(from - to) <= 2) {
+            applyImeBottom(to);
+            flushWebResize();
             return;
         }
         ValueAnimator anim = ValueAnimator.ofInt(from, to);

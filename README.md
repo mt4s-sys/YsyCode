@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mt4s-sys/YsyCode/releases/latest"><img src="https://img.shields.io/badge/Baixar%20APK-v5.0.8-5EEAD4?style=for-the-badge&labelColor=0B0D10" alt="Baixar APK"></a>
+  <a href="https://github.com/mt4s-sys/YsyCode/releases/latest"><img src="https://img.shields.io/badge/Baixar%20APK-v5.0.9-5EEAD4?style=for-the-badge&labelColor=0B0D10" alt="Baixar APK"></a>
 </p>
 
 <p align="center"><sub>Baseado em OpenCode · MIT &nbsp;·&nbsp; Fork de <a href="https://github.com/Dajeovv/opencode-android">Dajeovv/opencode-android</a> (release-5.0)</sub></p>
@@ -47,8 +47,8 @@ embutido no APK, sem Termux, sem PC e com root opcional.
 - **Diagnóstico de 30 s**: mede FPS nativo (Choreographer) e do WebView (requestAnimationFrame), memória, estado do runtime/WARP/WarpGuard e logs recentes, com relatório salvo e compartilhável.
 - **Atualizações sem ruído**: sem botão, snackbar ou notificação insistente de atualização do runtime; o seletor de versão e a ação manual de atualizar o app continuam disponíveis.
 - **Chat mais leve**: modo de movimento reduzido, fundos planos, CSS sem seletores `:has()`, menos varreduras no DOM, atualizações agrupadas por quadro, foco do compositor em pseudo-elemento (menos repaint), overscroll do WebView desligado, sem animações infinitas no chat, verificação do aviso de limite free apenas quando o diálogo aparece e folha de controles sem polling quando o WARP está ocioso.
-- **Abertura animada leve**: o fundo do splash traz partículas teal e brilho suave a ~30 fps, ativos só enquanto a abertura está visível.
-- **Teclado e envio**: o campo de mensagem não perde foco ao enviar com Enter ou pelo botão; o layout acompanha a animação do teclado do sistema (com fallback curto no Android antigo) e tocar/arrastar fora do compositor fecha o teclado suavemente.
+- **Abertura animada leve**: o splash traz partículas teal no fundo, anéis/arcos/pontos orbitando o logo e halo respirando (~30 fps), ativos só enquanto a abertura está visível.
+- **Teclado e envio**: o campo de mensagem não perde foco ao enviar com Enter ou pelo botão; o layout acompanha a animação do teclado do sistema sem saltos (com fallback curto no Android antigo) e tocar/arrastar fora do compositor fecha o teclado suavemente.
 - **Atalhos e háptica**: atalhos do launcher via `ShortcutManager` e retorno tátil nas ações principais.
 
 ## Instalação
@@ -57,7 +57,7 @@ embutido no APK, sem Termux, sem PC e com root opcional.
 2. Instale no celular (Android 8.0+ arm64). Permita "instalar apps desconhecidos" se o Android pedir.
 3. Abra o **YsyCode**. Na primeira execução ele descompacta o runtime e as ferramentas; pode levar alguns minutos, depois o chat abre.
 
-> **Sobre o APK de release atual:** a build `5.0.8` é assinada com a chave de debug estável do projeto e usa o pacote `com.opencode.android.debug`, então pode ser instalada lado a lado com o OpenCode Android original (`com.opencode.android`). Builds futuras do mesmo canal instalam por cima sem perder dados. O label do app continua **YsyCode**.
+> **Sobre o APK de release atual:** a build `5.0.9` é assinada com a chave de debug estável do projeto e usa o pacote `com.opencode.android.debug`, então pode ser instalada lado a lado com o OpenCode Android original (`com.opencode.android`). Builds futuras do mesmo canal instalam por cima sem perder dados. O label do app continua **YsyCode**.
 
 ### Requisitos
 

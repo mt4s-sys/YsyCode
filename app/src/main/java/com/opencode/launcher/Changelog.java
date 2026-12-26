@@ -13,6 +13,7 @@ final class Changelog {
     }
 
     static String[] forVersion(String version, boolean en) {
+        if ("5.0.9".equals(version)) return en ? EN_509 : ES_509;
         if ("5.0.8".equals(version)) return en ? EN_508 : ES_508;
         if ("5.0.7".equals(version)) return en ? EN_507 : ES_507;
         if ("5.0.6".equals(version)) return en ? EN_506 : ES_506;
@@ -21,6 +22,28 @@ final class Changelog {
         if ("5.0.3".equals(version)) return en ? EN_503 : ES_503;
         return en ? EN_GENERIC : ES_GENERIC;
     }
+
+    private static final String[] ES_509 = new String[]{
+            "Abertura com movimento de verdade em volta do YsyCode: anéis, "
+                    + "arcos e pontos orbitando (~30 fps) e halo respirando suave, "
+                    + "além do fundo de partículas teal mais visível.",
+            "Folha Equipe corrigida: dá para rolar até o fim e voltar ao topo "
+                    + "normalmente, sem o gesto ficar preso na folha.",
+            "Teclado mais rápido e fecho limpo: o layout segue a animação do "
+                    + "sistema sem pular para o alvo antigo nem refazer o DOM a "
+                    + "cada quadro; ao sair, tudo volta ao lugar sem bug."
+    };
+
+    private static final String[] EN_509 = new String[]{
+            "Opening with real motion around YsyCode: rings, arcs and orbiting "
+                    + "dots (~30 fps) plus a softly breathing halo, with a more "
+                    + "visible teal particle backdrop.",
+            "Team sheet fixed: you can scroll to the end and back to the top "
+                    + "normally, without the gesture getting stuck on the sheet.",
+            "Faster keyboard and clean dismissal: the layout follows the system "
+                    + "animation without snapping back to a stale target or "
+                    + "re-running DOM work every frame; closing returns cleanly."
+    };
 
     private static final String[] ES_508 = new String[]{
             "Animação leve de volta ao fundo da abertura: partículas teal e "

@@ -165,8 +165,8 @@ public class SplashBackdropView extends View {
         lastFrame = now;
 
         // Brilho radial respirando devagar (periodos longos, sem piscar).
-        float topA = 0.86f + 0.14f * (float) Math.sin(now * 0.00055f);
-        float bottomA = 0.86f + 0.14f * (float) Math.sin(now * 0.00042f + 1.7f);
+        float topA = 0.80f + 0.20f * (float) Math.sin(now * 0.00072f);
+        float bottomA = 0.80f + 0.20f * (float) Math.sin(now * 0.00056f + 1.7f);
         glowPaint.setShader(glowTopShader);
         glowPaint.setAlpha(Math.max(0, Math.min(255, Math.round(topA * 255f))));
         canvas.drawCircle(glowTopCx, glowTopCy, glowTopR, glowPaint);
